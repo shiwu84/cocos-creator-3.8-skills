@@ -1,0 +1,42 @@
+// Cocos Creator 3.8.8 受击闪白材质示例（适用于 3D MeshRenderer）。
+// 运行期请通过 renderer.getMaterialInstance(0).setProperty('flashAmount', value) 修改，
+// 避免双人/多目标共享材质导致同时闪白。
+CCEffect %{
+  techniques:
+  - name: opaque
+    passes:
+    - vert: flash-vs:vert
+      frag: flash-fs:frag
+      properties:
+        baseColor:   { value: [0.2, 0.4, 0.8, 1], linear: true, editor: { type: color, displayName: '基础颜色' } }
+        hitColor:    { value: [1, 1, 1, 1], linear: true, editor: { type: color, displayName: '闪白颜色' } }
+        flashAmount: { value: 0, target: flashParams.x, editor: { slide: true, range: [0, 1], step: 0.01, displayName: '闪白强度' } }
+}%
+
+CCProgram flash-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/uniforms/cc-local>
+  in vec3 a_position;
+
+  vec4 vert () {
+    return cc_matProj * (cc_matView * cc_matWorld) * vec4(a_position, 1.0);
+  }
+}%
+
+CCProgram flash-fs %{
+  precision highp float;
+  #include <legacy/output-standard>
+
+  // 三个 vec4 严格保持 16 字节对齐，避免 EFX2205 UBO 布局报错。
+  uniform Flash {
+    vec4 baseColor;
+    vec4 hitColor;
+    vec4 flashParams;
+  };
+
+  vec4 frag () {
+    vec3 rgb = mix(baseColor.rgb, hitColor.rgb, clamp(flashParams.x, 0.0, 1.0));
+    return CCFragOutput(vec4(rgb, baseColor.a));
+  }
+}%
