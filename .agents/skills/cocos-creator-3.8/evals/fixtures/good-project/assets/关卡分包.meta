@@ -1,0 +1,12 @@
+{
+  "ver": "1.1.0",
+  "importer": "directory",
+  "imported": true,
+  "uuid": "33333333-3333-4333-8333-333333333301",
+  "userData": {
+    "isBundle": true,
+    "bundleName": "关卡分包",
+    "priority": 5,
+    "compressionType": "merge_dep"
+  }
+}

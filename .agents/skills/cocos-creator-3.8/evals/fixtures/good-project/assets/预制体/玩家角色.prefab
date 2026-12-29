@@ -1,0 +1,13 @@
+[
+  {
+    "__type__": "cc.Prefab",
+    "_name": "玩家角色",
+    "data": { "__id__": 1 }
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "玩家角色",
+    "_active": true,
+    "_components": []
+  }
+]

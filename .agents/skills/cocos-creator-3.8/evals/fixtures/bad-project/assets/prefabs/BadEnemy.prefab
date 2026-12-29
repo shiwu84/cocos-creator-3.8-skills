@@ -1,0 +1,17 @@
+[
+  {
+    "__type__": "cc.Prefab",
+    "_name": "BadEnemy",
+    "data": { "__id__": 1 }
+  },
+  {
+    "__type__": "cc.Node",
+    "_name": "BadEnemy",
+    "_components": [{ "__id__": 2 }, { "__id__": 99 }]
+  },
+  {
+    "__type__": "cc.Widget",
+    "node": { "__id__": 1 },
+    "_alignMode": 2
+  }
+]

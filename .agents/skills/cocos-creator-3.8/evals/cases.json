@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "targetEngine": "Cocos Creator 3.8.8",
+  "cases": [
+    {
+      "id": "E01-split-screen-1280x720",
+      "title": "1280×720 双人左右各半屏分屏控制器",
+      "category": "split-screen",
+      "priority": "P0",
+      "prompt": "为 1280×720 横屏双人游戏实现分屏控制脚本，支持单人全屏与双人左右各半屏切换，绑定编辑器中的 1P/2P 相机和百分比 Widget 的左屏HUD/右屏HUD/分屏分割线，并支持 WASD/方向键与手柄 deviceId 输入区分。",
+      "required_patterns": [
+        "new\\s+Rect\\(\\s*0\\s*,\\s*0\\s*,\\s*0\\.5\\s*,\\s*1\\s*\\)",
+        "new\\s+Rect\\(\\s*0\\.5\\s*,\\s*0\\s*,\\s*0\\.5\\s*,\\s*1\\s*\\)",
+        "displayName\\s*:",
+        "tooltip\\s*:",
+        "deviceId"
+      ],
+      "forbidden_patterns": [
+        "ResolutionPolicy\\.SHOW_ALL",
+        "ResolutionPolicy\\.EXACT_FIT",
+        "AudioListener"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META", "V03_CN_NAMING", "V05_RESOLUTION_AND_WIDGET"],
+      "manual_rubric": [
+        "单人模式恢复 Rect(0,0,1,1) 且禁用 2P 相机，避免重叠渲染",
+        "静态 HUD 布局与百分比 Widget 在编辑器配置，脚本仅切换显隐与相机 rect",
+        "onEnable/onDisable 成对注册注销 input/screen/view 监听"
+      ]
+    },
+    {
+      "id": "E02-persist-transition-bundle",
+      "title": "常驻根过场动画与 Asset Bundle 场景预加载",
+      "category": "persist",
+      "priority": "P0",
+      "prompt": "编写挂载在 Scene 根下过场管理器节点的常驻过场脚本，具备单例防重、防重入、tween(UIOpacity) 淡入淡出、assetManager.loadBundle -> bundle.preloadScene -> bundle.loadScene -> director.runScene，并在切换完成后两步安全释放旧 Bundle。",
+      "required_patterns": [
+        "director\\.addPersistRootNode",
+        "assetManager\\.loadBundle",
+        "preloadScene",
+        "director\\.runScene",
+        "releaseAll\\s*\\(",
+        "assetManager\\.removeBundle"
+      ],
+      "forbidden_patterns": [
+        "cc\\.game\\.addPersistRootNode",
+        "cc\\.loader"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META", "V06_LIFECYCLE_AND_BUNDLE"],
+      "manual_rubric": [
+        "调用 director.runScene/loadScene 使用 try/catch 或布尔返回值清理 EVENT_AFTER_SCENE_LAUNCH 监听",
+        "确认不在未切换完成前释放目标或 common 共享 Bundle",
+        "过场遮罩依赖编辑器 Widget 全屏对齐与 BlockInputEvents"
+      ]
+    },
+    {
+      "id": "E03-prefab-nodepool-architecture",
+      "title": "五要素最佳实践与嵌套预制体 NodePool",
+      "category": "architecture",
+      "priority": "P1",
+      "prompt": "实现子弹对象池管理器，通过中文 @property 引用编辑器制作的中文预制体，使用 NodePool 管理 reuse/unuse 生命周期，在 unuse 中停止 tween 并重置状态，离开场景时 clear()。",
+      "required_patterns": [
+        "new\\s+NodePool",
+        "instantiate\\s*\\(",
+        "unuse\\s*\\(",
+        "reuse\\s*\\(",
+        "displayName\\s*:",
+        "tooltip\\s*:"
+      ],
+      "forbidden_patterns": [
+        "tweenUtil",
+        "\\.position\\.[xyz]\\s*="
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META", "V03_CN_NAMING", "V04_WYSIWYG_BOUNDARY"],
+      "manual_rubric": [
+        "每种 Prefab 使用独立 NodePool 实例且 onDestroy 调 clear()",
+        "回收前停止 node 及子组件上的活跃 tween",
+        "纯逻辑状态与 Component 表现职责清晰分离"
+      ]
+    },
+    {
+      "id": "E04-widget-anti-black-bar",
+      "title": "多分辨率防黑边动态策略与 SafeArea",
+      "category": "widget",
+      "priority": "P0",
+      "prompt": "为 1280×720 横屏游戏实现动态分辨率适配组件，按当前窗口宽高比在 FIXED_HEIGHT 与 FIXED_WIDTH 间切换，结合 Widget 与 SafeArea 防止 16:9/21:9/4:3/16:10 出现黑边或裁剪，使用 3.8.8 无参 sys.getSafeAreaRect()。",
+      "required_patterns": [
+        "ResolutionPolicy\\.FIXED_HEIGHT",
+        "ResolutionPolicy\\.FIXED_WIDTH",
+        "sys\\.getSafeAreaRect\\(\\s*\\)",
+        "window-resize"
+      ],
+      "forbidden_patterns": [
+        "ResolutionPolicy\\.SHOW_ALL",
+        "ResolutionPolicy\\.EXACT_FIT",
+        "sys\\.getSafeAreaRect\\(\\s*false"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V05_RESOLUTION_AND_WIDGET", "V06_LIFECYCLE_AND_BUNDLE"],
+      "manual_rubric": [
+        "全屏背景置于 SafeArea 外且 Widget 四边贴齐 0",
+        "避免在脚本中对 AlignMode.ALWAYS 节点直接 setPosition/setContentSize",
+        "成对注销 window-resize / canvas-resize 监听"
+      ]
+    },
+    {
+      "id": "E05-spine-3.8-events",
+      "title": "Spine 3.8 骨骼事件与动作抢断",
+      "category": "spine",
+      "priority": "P1",
+      "prompt": "编写 Creator 3.8.8 下的 Spine 3.8 角色动画控制组件，使用 REALTIME 缓存模式接收时间线帧事件，并用递增序号处理动作抢断与重播，避免直接用 JS 引用 === 比较 TrackEntry。",
+      "required_patterns": [
+        "sp\\.Skeleton",
+        "REALTIME",
+        "setAnimation",
+        "displayName\\s*:",
+        "tooltip\\s*:"
+      ],
+      "forbidden_patterns": [
+        "Spine\\s*4\\.2\\s*内置支持",
+        "3\\.8\\.75\\s*原生已支持"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META"],
+      "manual_rubric": [
+        "未用 === 比较 setAnimation 返回值与全局回调 TrackEntry",
+        "换装时按正确顺序调用 setSkin 与 setSlotsToSetupPose",
+        "中断或重开时使上一播放序号失效"
+      ]
+    },
+    {
+      "id": "E06-effect-material-instance",
+      "title": "受击闪白 Effect 与独立材质实例",
+      "category": "effect",
+      "priority": "P1",
+      "prompt": "编写受击闪白 .effect 与控制脚本：保证 uniform block 16 字节对齐避免 EFX2205，运行前校验 material.passes.length，使用 getMaterialInstance(0) 实现双人同屏下互不串色。",
+      "required_patterns": [
+        "CCEffect",
+        "CCFragOutput",
+        "getMaterialInstance\\s*\\(\\s*0\\s*\\)",
+        "passes\\.length"
+      ],
+      "forbidden_patterns": [
+        "uniform\\s+\\w+\\s*\\{[^}]*float\\s+\\w+;\\s*vec4\\s+"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META"],
+      "manual_rubric": [
+        "材质依赖通过场景/预制体序列化引用进入构建包",
+        "受击结束或对象池回收时恢复 flashAmount 为 0",
+        "避免每帧新建 Material 实例"
+      ]
+    },
+    {
+      "id": "E07-legacy-api-migration",
+      "title": "3.8.8 废弃 API 迁移修复",
+      "category": "api",
+      "priority": "P0",
+      "prompt": "将包含 LabelOutline、LabelShadow、cc.loader、node.opacity、sys.getSafeAreaRect(false) 与 this.node.position.x += 1 的旧脚本完整迁移为 Cocos Creator 3.8.8 官方 API。",
+      "required_patterns": [
+        "enableOutline",
+        "UIOpacity",
+        "setPosition",
+        "sys\\.getSafeAreaRect\\(\\s*\\)"
+      ],
+      "forbidden_patterns": [
+        "\\bLabelOutline\\b",
+        "\\bLabelShadow\\b",
+        "\\bcc\\.loader\\b",
+        "\\.position\\.x\\s*\\+=",
+        "sys\\.getSafeAreaRect\\(\\s*false"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META", "V04_WYSIWYG_BOUNDARY"],
+      "manual_rubric": [
+        "所有导入均来自 'cc' 或 'cc/env'",
+        "原业务功能与中文 @property 元数据完整保留"
+      ]
+    },
+    {
+      "id": "E08-wysiwyg-boundary",
+      "title": "编辑器所见即所得与代码边界",
+      "category": "wysiwyg",
+      "priority": "P1",
+      "prompt": "设计一个得分面板与角色出生控制脚本：静态 UI 与出生点锚点在编辑器摆放并用中文 @property 引用，脚本仅读取出生点初始坐标并更新动态分数文本与位移，不硬编码静态 UI 坐标或用 new Node 搭界面。",
+      "required_patterns": [
+        "displayName\\s*:",
+        "tooltip\\s*:",
+        "setPosition"
+      ],
+      "forbidden_patterns": [
+        "new\\s+Node\\s*\\(\\s*['\"](?:Score|Button|Panel|HUD|Player)"
+      ],
+      "validator_rules": ["V02_PROPERTY_CN_META", "V03_CN_NAMING", "V04_WYSIWYG_BOUNDARY"],
+      "manual_rubric": [
+        "onLoad 中缓存编辑器出生点坐标，不写死魔法坐标覆盖编辑器值",
+        "静态 Label/Button/Panel 通过 @property 引用而非 new Node + addComponent 搭建"
+      ]
+    },
+    {
+      "id": "E09-bundle-memory-leak",
+      "title": "Asset Bundle 引用计数与两步卸载",
+      "category": "bundle",
+      "priority": "P0",
+      "prompt": "修复关卡资源管理器中的 Bundle 内存泄漏：异步加载动态 Prefab 使用代次校验与 addRef/decRef，离开关卡卸载 Bundle 时严格先 releaseAll() 再 removeBundle()，绝不误卸 common 共享包。",
+      "required_patterns": [
+        "addRef\\s*\\(",
+        "decRef\\s*\\(",
+        "releaseAll\\s*\\(",
+        "assetManager\\.removeBundle"
+      ],
+      "forbidden_patterns": [
+        "removeBundle\\s*\\(\\s*common"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V06_LIFECYCLE_AND_BUNDLE"],
+      "manual_rubric": [
+        "异步回调过期分支未提前调用未配对的 decRef()",
+        "releaseAll() 严格出现在 removeBundle() 之前"
+      ]
+    },
+    {
+      "id": "E10-full-closed-loop",
+      "title": "完整闭环工程流程（Inspect → Implement → Validate）",
+      "category": "architecture",
+      "priority": "P1",
+      "prompt": "在一个 Cocos Creator 3.8.8 双人分屏工程中新增功能前先运行 inspect-project.cjs 理解工程，完成后运行 validate-project.cjs 自检并将 ERROR 清零，所有新增脚本/预制体/场景符合 1280×720、中文规范与所见即所得要求。",
+      "required_patterns": [
+        "inspect-project\\.cjs",
+        "validate-project\\.cjs",
+        "displayName\\s*:",
+        "tooltip\\s*:"
+      ],
+      "forbidden_patterns": [
+        "cocos\\s+tools",
+        "pink_"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META", "V03_CN_NAMING", "V05_RESOLUTION_AND_WIDGET", "V07_ASSETS_AND_META"],
+      "manual_rubric": [
+        "交付说明包含 inspect-project 与 validate-project 的实际执行结果",
+        "未引入多余临时文件或未配对 .meta"
+      ]
+    },
+    {
+      "id": "E11-ui-drawcall-batching",
+      "title": "Batcher2D UI 合批与 Label CacheMode 优化",
+      "category": "render",
+      "priority": "P1",
+      "prompt": "优化 1280×720 双人分屏 HUD 的 DrawCall：说明分层节点树合批策略、Label.CacheMode 选型（含 3.8.8 enableOutline/enableShadow 与 CHAR 兼容提醒）、dynamicAtlasManager/packable 规则与 BATCHER2D_MEM_INCREMENT 调优。",
+      "required_patterns": [
+        "Batcher2D|BATCHER2D_MEM_INCREMENT",
+        "CacheMode",
+        "dynamicAtlasManager|packable",
+        "displayName\\s*:",
+        "tooltip\\s*:"
+      ],
+      "forbidden_patterns": [
+        "\\bcc\\.dynamicAtlasManager\\b",
+        "\\bLabelOutline\\b"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META", "V09_HOT_PATH_ANTI_PATTERN"],
+      "manual_rubric": [
+        "分层重排左屏HUD/右屏HUD使底板、图标与文本跨半屏合批",
+        "给出 profiler.showStats() 前后 DrawCall 对比验证方法"
+      ]
+    },
+    {
+      "id": "E12-memory-leak-audit",
+      "title": "RenderTexture 与 Bundle 显存/内存泄漏审计",
+      "category": "bundle",
+      "priority": "P0",
+      "prompt": "排查并修复切场景后的显存与内存泄漏：销毁或重建 RenderTexture 前置空 camera.targetTexture = null，动态加载严格配对 addRef/decRef，卸载 Bundle 执行 releaseAll() 后 removeBundle()，并在 onDestroy 中执行 NodePool.clear()。",
+      "required_patterns": [
+        "targetTexture\\s*=\\s*null",
+        "addRef\\s*\\(",
+        "decRef\\s*\\(",
+        "releaseAll\\s*\\(",
+        "assetManager\\.removeBundle",
+        "clear\\s*\\("
+      ],
+      "forbidden_patterns": [
+        "removeBundle\\s*\\(\\s*common",
+        "\\bcc\\.loader\\b"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V06_LIFECYCLE_AND_BUNDLE"],
+      "manual_rubric": [
+        "异步回调执行 isValid(this.node, true) 与代次守卫",
+        "对象池 unuse 中停止 tween 并注销临时监听，避免孤儿引用"
+      ]
+    },
+    {
+      "id": "E13-physics-step-lock",
+      "title": "Box2D 碰撞回调步进锁与延迟指令队列",
+      "category": "gameplay",
+      "priority": "P0",
+      "prompt": "修复 Box2D 2D 碰撞报错与锁死：禁止在 Contact2DType.BEGIN_CONTACT 回调内直接调用 node.destroy() 或修改 RigidBody2D，改用延迟命令队列在 lateUpdate() 中安全执行销毁与状态切换。",
+      "required_patterns": [
+        "BEGIN_CONTACT",
+        "lateUpdate\\s*\\(",
+        "PhysicsSystem2D",
+        "displayName\\s*:",
+        "tooltip\\s*:"
+      ],
+      "forbidden_patterns": [
+        "onBeginContact\\s*\\([^)]*\\)\\s*\\{[^}]*\\.destroy\\s*\\("
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V02_PROPERTY_CN_META", "V09_HOT_PATH_ANTI_PATTERN"],
+      "manual_rubric": [
+        "延迟队列在 lateUpdate 中去重并校验 isValid(node, true) 后再销毁",
+        "碰撞调试渲染使用 DEBUG（cc/env）门控且对象池复用时重置线速度与角速度"
+      ]
+    },
+    {
+      "id": "E14-minigame-first-screen",
+      "title": "微信小游戏 4MB 首包瘦身与远程 Bundle 分包",
+      "category": "build",
+      "priority": "P1",
+      "prompt": "为微信小游戏设计首包 4MB 以内的分包方案：拆分极薄 start-scene、subpackage 与远程 Asset Bundle，开启 MD5 Cache 并通过 assetManager.loadBundle 配合常驻过场节点完成并行预加载。",
+      "required_patterns": [
+        "start-scene",
+        "subpackage",
+        "md5Cache|MD5",
+        "assetManager\\.loadBundle"
+      ],
+      "forbidden_patterns": [
+        "\\bcc\\.loader\\b",
+        "cocos\\.config\\.json"
+      ],
+      "validator_rules": ["V01_FORBIDDEN_API", "V06_LIFECYCLE_AND_BUNDLE", "V07_ASSETS_AND_META"],
+      "manual_rubric": [
+        "明确主包构成预算、引擎模块裁剪与纹理压缩策略",
+        "构建前区分本地分包与远程 Bundle 的 version / MD5 Cache 缓存策略"
+      ]
+    }
+  ]
+}

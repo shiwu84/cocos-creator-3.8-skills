@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 'use strict';
 
-const { readFileSync, readdirSync, realpathSync, statSync } = require('node:fs');
+const { readFileSync, readdirSync } = require('node:fs');
 const { homedir } = require('node:os');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
+const { statIfPresent, safeRealPath } = require('./lib/fs-utils.cjs');
+const {
+    BUILTIN_API_INDEX,
+    INHERITANCE_MAP,
+    DEPRECATED_OR_PITFALLS,
+} = require('./lib/api-index-3.8.8.cjs');
 
 const ROUTES = {
     api: '在脚本中从 "cc" 或 "cc/env" 导入，核对 temp/declarations/*.d.ts 与 tsconfig 签名，并在编辑器/目标平台验证最小行为。',
@@ -44,12 +50,24 @@ const TOPICS = {
     阴影: ['enableShadow', 'shadowColor', 'shadowOffset', 'shadowBlur', 'Label'],
     性能: ['profiler', 'Profiler', 'showStats', 'hideStats', 'BATCHER2D_MEM_INCREMENT'],
     spine: ['sp', 'Skeleton', 'AnimationCacheMode', 'setSkin', 'setSlotsToSetupPose', 'setAnimation'],
+    合批: ['BATCHER2D_MEM_INCREMENT', 'Label', 'CacheMode', 'Sprite', 'SpriteFrame', 'macro'],
+    drawcall: ['BATCHER2D_MEM_INCREMENT', 'Label', 'CacheMode', 'macro', 'profiler'],
+    内存泄漏: ['addRef', 'decRef', 'releaseAll', 'removeBundle', 'RenderTexture', 'NodePool', 'destroy'],
+    显存: ['RenderTexture', 'Texture2D', 'releaseAll', 'decRef', 'destroy'],
+    物理穿透: ['PhysicsSystem2D', 'PhysicsSystem', 'RigidBody2D', 'RigidBody', 'Contact2DType'],
+    刚体锁死: ['PhysicsSystem2D', 'RigidBody2D', 'Contact2DType', 'lateUpdate'],
+    首包: ['AssetManager', 'Bundle', 'loadBundle', 'preloadScene', 'isRemote'],
+    小游戏瘦身: ['AssetManager', 'Bundle', 'loadBundle', 'isRemote', 'releaseAll'],
+    黑屏: ['Camera', 'ClearFlag', 'Layers', 'Canvas', 'ResolutionPolicy', 'view'],
+    点击穿透: ['BlockInputEvents', 'Button', 'input', 'EventTouch'],
+    排查: ['profiler', 'DEBUG', 'DEV', 'Camera', 'Layers', 'isValid'],
 };
 
 const ID = '[A-Za-z_$][\\w$]*';
 const IDENTIFIER = new RegExp(`^${ID}$`);
 const MODULE = /^(?:export\s+)?declare\s+(?:module\s+["']([^"']+)["']|namespace\s+([\w$]+))\s*\{/;
 const DECL = new RegExp(`^(?:(export)\\s+)?(?:declare\\s+)?(?:abstract\\s+)?(const enum|namespace|class|interface|enum|type|function|const|let|var|import)\\s+(${ID})\\b`);
+const EXTENDS_RE = /\bextends\s+([A-Za-z_$][\w$.]*)/;
 const MEMBER = new RegExp(`^(?:(?:public|protected|static|abstract|readonly|override|get|set)\\s+)*(${ID})\\s*\\??\\s*(?=[:(<])`);
 const ENUM_MEMBER = new RegExp(`^(${ID})\\s*(?:[=,]|$)`);
 const COMPONENT_LIFECYCLE = new Set(['onLoad', 'start', 'onEnable', 'onDisable', 'update', 'lateUpdate', 'onDestroy']);
@@ -58,22 +76,8 @@ const SOURCE_SUFFIXES = new Set(['.ts', '.tsx', '.js', '.cjs', '.mjs', '.effect'
 const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'temp', '__tests__', 'tests']);
 
 const compare = (left, right) => Number(left > right) - Number(left < right);
-
-function statIfPresent(filename) {
-    try {
-        return statSync(filename);
-    } catch (error) {
-        if (error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) return undefined;
-        throw error;
-    }
-}
-
-const isDirectory = filename => Boolean(statIfPresent(filename)?.isDirectory());
-const isFile = filename => Boolean(statIfPresent(filename)?.isFile());
-
-function realPath(filename) {
-    return realpathSync(filename);
-}
+const isDirectory = (filename) => Boolean(statIfPresent(filename)?.isDirectory());
+const isFile = (filename) => Boolean(statIfPresent(filename)?.isFile());
 
 function readText(filename) {
     return readFileSync(filename, 'utf8').replace(/^\uFEFF/, '');
@@ -81,7 +85,7 @@ function readText(filename) {
 
 function children(directory) {
     if (!isDirectory(directory)) return [];
-    return readdirSync(directory).sort(compare).map(name => path.join(directory, name));
+    return readdirSync(directory).sort(compare).map((name) => path.join(directory, name));
 }
 
 function* walkFiles(directory, skip = IGNORE_DIRS) {
@@ -98,44 +102,102 @@ function* walkFiles(directory, skip = IGNORE_DIRS) {
     }
 }
 
-function makeEntry(kind, name, filename, line, detail, origin) {
-    return { kind, name, path: filename, line, detail, origin };
+function makeEntry(kind, name, filename, line, detail, origin, extra = {}) {
+    return { kind, name, path: filename, line, detail, origin, ...extra };
 }
 
-function* codeLines(content) {
+function compactJsDoc(rawLines) {
+    if (!rawLines.length) return '';
+    const cleaned = rawLines
+        .map((line) => line.replace(/^\s*\/\*\*?/, '').replace(/\*\/\s*$/, '').replace(/^\s*\*\s?/, '').trim())
+        .filter((line) => line && !line.startsWith('@'));
+    return cleaned.slice(0, 2).join(' ').slice(0, 180);
+}
+
+function* codeLinesWithDoc(content) {
     let inBlockComment = false;
+    let isJsDoc = false;
+    let jsDocBuffer = [];
+    let pendingDoc = '';
     const lines = content.split(/\r?\n/);
-    for (let index = 0; index < lines.length; index++) {
+
+    const expandTabs = (line) => {
+        const pieces = line.split('\t');
+        let expanded = pieces.shift();
+        for (const piece of pieces) expanded += ' '.repeat(4 - (expanded.length % 4)) + piece;
+        return expanded;
+    };
+
+    for (let index = 0; index < lines.length; index += 1) {
         let line = lines[index];
         if (inBlockComment) {
             const end = line.indexOf('*/');
-            if (end === -1) continue;
+            if (end === -1) {
+                if (isJsDoc) jsDocBuffer.push(line);
+                continue;
+            }
+            if (isJsDoc) {
+                jsDocBuffer.push(line.slice(0, end));
+                pendingDoc = compactJsDoc(jsDocBuffer);
+                jsDocBuffer = [];
+            }
             line = line.slice(end + 2);
             inBlockComment = false;
+            isJsDoc = false;
         }
         while (line.trimStart().startsWith('/*')) {
             const start = line.indexOf('/*');
+            const docStart = line.slice(start, start + 3) === '/**';
             const end = line.indexOf('*/', start + 2);
             if (end === -1) {
                 inBlockComment = true;
+                isJsDoc = docStart;
+                if (isJsDoc) jsDocBuffer = [line.slice(start)];
                 line = '';
                 break;
+            }
+            if (docStart) {
+                pendingDoc = compactJsDoc([line.slice(start, end + 2)]);
             }
             line = line.slice(0, start) + line.slice(end + 2);
         }
         const trimmed = line.trim();
         if (trimmed && !trimmed.startsWith('//')) {
-            const pieces = line.split('\t');
-            let expanded = pieces.shift();
-            for (const piece of pieces) expanded += ' '.repeat(4 - (expanded.length % 4)) + piece;
-            yield [index + 1, expanded];
+            yield [index + 1, expandTabs(line), pendingDoc];
+            pendingDoc = '';
         }
     }
 }
 
-function* parseDeclarations(filename, content, origin) {
+function collectMultiLineSignature(items, startIdx) {
+    const [, firstLine] = items[startIdx];
+    let combined = firstLine.trim();
+    if (combined.endsWith('{') || combined.endsWith(';')) return combined.slice(0, 280);
+    const baseIndent = firstLine.length - firstLine.trimStart().length;
+    const needsMore = () => {
+        const opens = (combined.match(/\(/g) || []).length;
+        const closes = (combined.match(/\)/g) || []).length;
+        return opens > closes || combined.endsWith(',') || combined.endsWith(':') || combined.endsWith('|') || combined.endsWith('&');
+    };
+    let steps = 0;
+    while (needsMore() && steps < 4 && startIdx + 1 + steps < items.length) {
+        const [, nextLine] = items[startIdx + 1 + steps];
+        const nextIndent = nextLine.length - nextLine.trimStart().length;
+        if (nextIndent < baseIndent && steps > 0) break;
+        combined = `${combined} ${nextLine.trim()}`.replace(/\s+/g, ' ');
+        steps += 1;
+        if (combined.endsWith('{') || combined.endsWith(';') || combined.length >= 280) break;
+    }
+    return combined.slice(0, 280);
+}
+
+function parseDeclarations(filename, content, origin, extendsMap) {
+    const entries = [];
+    const items = [...codeLinesWithDoc(content)];
     const parents = [];
-    for (const [lineNo, line] of codeLines(content)) {
+
+    for (let idx = 0; idx < items.length; idx += 1) {
+        const [lineNo, line, doc] = items[idx];
         const trimmed = line.trim();
         const indent = line.length - line.trimStart().length;
         while (parents.length && indent <= parents.at(-1).indent) parents.pop();
@@ -144,18 +206,23 @@ function* parseDeclarations(filename, content, origin) {
         if (ambient) {
             const name = ambient[1] || ambient[2];
             parents.push({ indent, owner: name, container: 'ambient' });
-            yield makeEntry('api', name, filename, lineNo, trimmed.slice(0, 220), origin);
+            entries.push(makeEntry('api', name, filename, lineNo, trimmed.slice(0, 280), origin, doc ? { doc } : {}));
             continue;
         }
 
         const parent = parents.at(-1);
         if (!parent) {
-            // 兼容顶层无包裹 declare/export 声明（例如独立 .d.ts 文件）。
             const topDecl = DECL.exec(trimmed);
             if (topDecl) {
                 const [, , category, name] = topDecl;
                 if (name !== '__private' && category !== 'import') {
-                    yield makeEntry('api', name, filename, lineNo, trimmed.slice(0, 220), origin);
+                    const sig = collectMultiLineSignature(items, idx);
+                    const ext = (category === 'class' || category === 'interface') ? EXTENDS_RE.exec(sig) : null;
+                    if (ext && extendsMap) extendsMap.set(name, ext[1]);
+                    entries.push(makeEntry('api', name, filename, lineNo, sig, origin, {
+                        ...(doc ? { doc } : {}),
+                        ...(ext ? { extends: ext[1] } : {}),
+                    }));
                     if (trimmed.endsWith('{') && category !== 'function') {
                         parents.push({ indent, owner: name, container: category, hidden: false });
                     }
@@ -175,8 +242,8 @@ function* parseDeclarations(filename, content, origin) {
                 const aliases = /^export\s*\{([^}]+)\}/.exec(trimmed);
                 for (const part of aliases?.[1].split(',') || []) {
                     const pair = part.trim().split(/\s+as\s+/);
-                    if (pair.length >= 1 && pair.every(v => IDENTIFIER.test(v))) {
-                        yield makeEntry('api', `${owner}.${pair.at(-1)}`, filename, lineNo, `export ${part.trim()}`, origin);
+                    if (pair.length >= 1 && pair.every((v) => IDENTIFIER.test(v))) {
+                        entries.push(makeEntry('api', `${owner}.${pair.at(-1)}`, filename, lineNo, `export ${part.trim()}`, origin));
                     }
                 }
                 continue;
@@ -197,15 +264,28 @@ function* parseDeclarations(filename, content, origin) {
         }
 
         const qualified = `${owner}.${name}`;
-        if (name !== '__private') yield makeEntry('api', qualified, filename, lineNo, trimmed.slice(0, 220), origin);
+        if (name !== '__private') {
+            const sig = collectMultiLineSignature(items, idx);
+            const ext = (category === 'class' || category === 'interface') ? EXTENDS_RE.exec(sig) : null;
+            if (ext && extendsMap) {
+                extendsMap.set(qualified, ext[1]);
+                const shortName = qualified.replace(/^cc\./, '');
+                if (!extendsMap.has(shortName)) extendsMap.set(shortName, ext[1]);
+            }
+            entries.push(makeEntry('api', qualified, filename, lineNo, sig, origin, {
+                ...(doc ? { doc } : {}),
+                ...(ext ? { extends: ext[1] } : {}),
+            }));
+        }
         if (trimmed.endsWith('{') && category !== 'function') {
             parents.push({ indent, owner: qualified, container: category, hidden: name === '__private' });
         }
     }
+    return entries;
 }
 
 function lineContaining(content, pattern) {
-    const idx = content.split(/\r?\n/).findIndex(line => pattern.test(line));
+    const idx = content.split(/\r?\n/).findIndex((line) => pattern.test(line));
     return idx >= 0 ? idx + 1 : 1;
 }
 
@@ -245,8 +325,8 @@ function flattenConfig(filename, origin, warnings) {
         }
         for (const [k, v] of Object.entries(value)) {
             const nextPath = `${keyPath}.${k}`;
-            const line = lineContaining(content, quotedKey(k));
             if (v && typeof v === 'object' && !Array.isArray(v)) {
+                const line = lineContaining(content, quotedKey(k));
                 rows.push(makeEntry('config', nextPath, filename, line, JSON.stringify(v).slice(0, 220), origin));
                 visit(v, nextPath, k);
             } else {
@@ -261,11 +341,17 @@ function flattenConfig(filename, origin, warnings) {
 function buildIndex(project, engine, warnings) {
     const rows = [];
     const seenDeclarations = new Set();
+    const extendsMap = new Map();
+
+    // Seed with curated inheritance map (project/engine extends override later if parsed)
+    for (const [cls, base] of Object.entries(INHERITANCE_MAP)) {
+        extendsMap.set(cls, base);
+    }
 
     function readDeclaration(filename, origin) {
         let resolved;
         try {
-            resolved = realPath(filename);
+            resolved = safeRealPath(filename);
         } catch {
             warnings.push(`声明引用缺失：${filename}`);
             return;
@@ -287,21 +373,21 @@ function buildIndex(project, engine, warnings) {
             const target = path.resolve(path.dirname(resolved), match[1]);
             readDeclaration(target, origin);
         }
-        for (const row of parseDeclarations(resolved, content, origin)) rows.push(row);
+        rows.push(...parseDeclarations(resolved, content, origin, extendsMap));
     }
 
     if (project) {
         const projectDeclDir = path.join(project, 'temp', 'declarations');
-        const declared = children(projectDeclDir).filter(file => file.endsWith('.d.ts'));
+        const declared = children(projectDeclDir).filter((file) => file.endsWith('.d.ts'));
         if (!declared.length) {
             warnings.push(engine
-                ? `工程尚无 temp/declarations/*.d.ts，已回退索引引擎声明：${path.join(engine, 'bin', '.declarations')}`
-                : '工程尚无 temp/declarations/*.d.ts；请先在 Cocos Creator 3.8.8 编辑器打开一次工程，或传入 --engine <引擎目录>。');
+                ? `工程尚无 temp/declarations/*.d.ts，已回退索引引擎声明与内置 3.8.8 索引`
+                : '工程尚无 temp/declarations/*.d.ts，已启用内置 Cocos Creator 3.8.8 离线核心 API 索引；完整声明请在编辑器打开一次工程或传入 --engine。');
         }
         for (const file of declared) readDeclaration(file, 'project');
 
         const settingsDir = path.join(project, 'settings', 'v2', 'packages');
-        const configs = children(settingsDir).filter(file => file.endsWith('.json'));
+        const configs = children(settingsDir).filter((file) => file.endsWith('.json'));
         for (const file of configs) rows.push(...flattenConfig(file, 'project', warnings));
     }
 
@@ -313,8 +399,8 @@ function buildIndex(project, engine, warnings) {
                 const parsed = JSON.parse(content);
                 for (const [name, info] of Object.entries(parsed.features || {})) {
                     const parts = ['modules', 'dependentModules']
-                        .filter(key => Array.isArray(info?.[key]) && info[key].length)
-                        .map(key => `${key}=${info[key].join(',')}`);
+                        .filter((key) => Array.isArray(info?.[key]) && info[key].length)
+                        .map((key) => `${key}=${info[key].join(',')}`);
                     rows.push(makeEntry('feature', name, engineConfig, lineContaining(content, quotedKey(name)), parts.join(' ') || 'engine feature', 'engine'));
                 }
             } catch (error) {
@@ -325,12 +411,32 @@ function buildIndex(project, engine, warnings) {
         }
 
         const engineDeclDir = path.join(engine, 'bin', '.declarations');
-        const engineDecls = children(engineDeclDir).filter(file => file.endsWith('.d.ts'));
+        const engineDecls = children(engineDeclDir).filter((file) => file.endsWith('.d.ts'));
         if (!engineDecls.length) warnings.push(`引擎目录缺少 bin/.declarations/*.d.ts：${engineDeclDir}`);
         for (const file of engineDecls) readDeclaration(file, 'engine');
     }
 
-    return rows;
+    // Merge offline curated Cocos Creator 3.8.8 index (project > engine > builtin-3.8.8)
+    const seenKeys = new Set(rows.map((r) => `${r.kind}:${r.name.replace(/^cc\./, '').toLowerCase()}`));
+    for (const item of BUILTIN_API_INDEX) {
+        const key = `api:${item.name.toLowerCase()}`;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        rows.push(makeEntry(
+            'api',
+            item.name,
+            item.doc,
+            0,
+            `${item.signature} — ${item.summary}`,
+            'builtin-3.8.8',
+            {
+                module: item.module,
+                ...(item.extends ? { extends: item.extends } : {}),
+            },
+        ));
+    }
+
+    return { rows, extendsMap };
 }
 
 function searchSources(query, project, engine) {
@@ -353,13 +459,139 @@ function searchSources(query, project, engine) {
                 continue;
             }
             const lines = content.split(/\r?\n/);
-            const idx = lines.findIndex(line => line.toLowerCase().includes(lowerQuery));
+            const idx = lines.findIndex((line) => line.toLowerCase().includes(lowerQuery));
             if (idx >= 0) {
                 hits.push(makeEntry('source', path.basename(filename), filename, idx + 1, lines[idx].trim().slice(0, 220), origin));
             }
         }
     }
     return hits.sort((a, b) => compare(a.path, b.path) || compare(a.line, b.line));
+}
+
+function findPitfalls(query) {
+    if (!query) return [];
+    const q = query.trim().toLowerCase();
+    const hits = [];
+    for (const item of DEPRECATED_OR_PITFALLS) {
+        const m = item.match.toLowerCase();
+        let matched = false;
+        if (q === m) {
+            matched = true;
+        } else if (m.includes('.')) {
+            const parts = m.split('.');
+            const last = parts.at(-1);
+            const first = parts[0];
+            if (q.includes(m) || (q.endsWith(`.${last}`) && q.includes(first))) {
+                matched = true;
+            }
+        } else if (q.includes(m) || (m.length >= 6 && q.endsWith(`.${m}`))) {
+            matched = true;
+        }
+        if (matched) {
+            hits.push({
+                match: item.match,
+                label: item.label,
+                severity: item.severity,
+                replacement: item.replacement,
+                doc: item.doc,
+            });
+        }
+    }
+    return hits;
+}
+
+function resolveInheritedMembers(query, indexRows, extendsMap) {
+    const memberMatch = /^([A-Za-z_$][\w$.]*)\.([A-Za-z_$][\w$]*)$/.exec(query);
+    if (!memberMatch) return [];
+    const owner = memberMatch[1];
+    const member = memberMatch[2];
+    const memberLower = member.toLowerCase();
+
+    const chain = [];
+    const visited = new Set();
+    let current = owner;
+    while (current) {
+        const norm = current.replace(/^cc\./, '');
+        if (visited.has(norm.toLowerCase())) break;
+        visited.add(norm.toLowerCase());
+        const next = extendsMap.get(current) || extendsMap.get(norm) || INHERITANCE_MAP[norm] || null;
+        if (!next) break;
+        const cleanNext = next.replace(/^cc\./, '').replace(/<.*$/, '').trim();
+        if (!cleanNext) break;
+        chain.push(cleanNext);
+        current = cleanNext;
+    }
+
+    const inherited = [];
+    const seen = new Set();
+    for (const ancestor of chain) {
+        const targetLower = `${ancestor}.${member}`.toLowerCase();
+        const ccTargetLower = `cc.${ancestor}.${member}`.toLowerCase();
+        for (const row of indexRows) {
+            if (row.kind !== 'api') continue;
+            const rLower = row.name.toLowerCase();
+            if (rLower === targetLower || rLower === ccTargetLower || (rLower.endsWith(`.${memberLower}`) && rLower.startsWith(`${ancestor.toLowerCase()}.`))) {
+                const key = `${row.name}|${row.origin}|${row.path}|${row.line}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                inherited.push({
+                    ...row,
+                    via: owner,
+                    inheritedFrom: ancestor,
+                });
+            }
+        }
+        if (inherited.length) break; // Stop at nearest ancestor declaring the member
+    }
+    return inherited;
+}
+
+function levenshtein(a, b) {
+    const m = a.length;
+    const n = b.length;
+    if (m === 0) return n;
+    if (n === 0) return m;
+    const dp = new Array(n + 1);
+    for (let j = 0; j <= n; j += 1) dp[j] = j;
+    for (let i = 1; i <= m; i += 1) {
+        let prev = dp[0];
+        dp[0] = i;
+        for (let j = 1; j <= n; j += 1) {
+            const temp = dp[j];
+            const cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+            dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+            prev = temp;
+        }
+    }
+    return dp[n];
+}
+
+function computeFuzzySuggestions(query, indexRows, maxCount = 5) {
+    const qLower = query.toLowerCase();
+    const maxDist = Math.max(2, Math.floor(query.length * 0.35));
+    const best = new Map();
+
+    const consider = (candidateName) => {
+        if (!candidateName) return;
+        const cLower = candidateName.toLowerCase();
+        if (Math.abs(cLower.length - qLower.length) > maxDist) return;
+        const dist = levenshtein(qLower, cLower);
+        if (dist === 0 || dist > maxDist) return;
+        const prev = best.get(candidateName);
+        if (prev === undefined || dist < prev) best.set(candidateName, dist);
+    };
+
+    for (const row of indexRows) {
+        if (row.kind !== 'api' && row.kind !== 'feature') continue;
+        consider(row.name.replace(/^cc\./, ''));
+        const parts = row.name.split('.');
+        if (parts.length > 1) consider(parts.at(-1));
+    }
+
+    return [...best.entries()]
+        .sort((a, b) => a[1] - b[1] || a[0].length - b[0].length || compare(a[0], b[0]))
+        .slice(0, maxCount)
+        .map(([name]) => name);
 }
 
 function rankRow(row, term) {
@@ -375,11 +607,12 @@ function rankRow(row, term) {
 }
 
 function compareEntries(a, b) {
+    const originRank = (origin) => (origin === 'project' ? 0 : (origin === 'engine' ? 1 : 2));
     return compare(a.kind, b.kind)
         || compare(a.name, b.name)
+        || compare(originRank(a.origin), originRank(b.origin))
         || compare(a.path, b.path)
-        || compare(a.line, b.line)
-        || compare(a.origin, b.origin);
+        || compare(a.line, b.line);
 }
 
 function expandHome(inputPath) {
@@ -387,6 +620,123 @@ function expandHome(inputPath) {
         return path.join(homedir(), inputPath.slice(2));
     }
     return inputPath;
+}
+
+function queryCapabilities(rawQuery, options = {}) {
+    const limit = Number(options.limit ?? 30);
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+        throw new Error('--limit 必须是正整数');
+    }
+    const kind = options.kind ?? 'all';
+    if (kind !== 'all' && !Object.hasOwn(ROUTES, kind)) {
+        throw new Error(`无效的 --kind：${kind}（可选：all, ${Object.keys(ROUTES).join(', ')}）`);
+    }
+
+    let engine;
+    if (options.engine) {
+        const resolved = safeRealPath(expandHome(options.engine));
+        if (!isDirectory(resolved)) throw new Error(`--engine 不是有效目录：${resolved}`);
+        engine = resolved;
+    }
+
+    let project;
+    if (options.project || !engine) {
+        const candidate = options.project ?? '.';
+        const resolved = safeRealPath(expandHome(candidate));
+        if (!isDirectory(resolved)) throw new Error(`--project 不是有效目录：${resolved}`);
+        project = resolved;
+    }
+
+    const query = String(rawQuery ?? '').trim();
+    const exact = Boolean(options.exact);
+    if (!query && kind === 'source') throw new Error('--kind source 需要提供查询词');
+    if (exact && (!query || kind === 'source')) throw new Error('--exact 需要配合索引查询词使用（非 source 模式）');
+
+    const warnings = [];
+    const { rows: index, extendsMap } = kind === 'source'
+        ? { rows: [], extendsMap: new Map() }
+        : buildIndex(project, engine, warnings);
+
+    const counts = {};
+    for (const row of index) counts[row.kind] = (counts[row.kind] || 0) + 1;
+
+    const pitfalls = findPitfalls(query);
+    let inherited = [];
+    let selected = index.filter((row) => kind === 'all' || row.kind === kind);
+
+    if (query) {
+        const lowerTopic = query.toLowerCase();
+        const terms = [query, ...(!exact && Object.hasOwn(TOPICS, lowerTopic) ? TOPICS[lowerTopic] : [])];
+        const ranked = [];
+        for (const row of selected) {
+            const scores = terms.map((term) => rankRow(row, term));
+            const score = Math.min(...scores);
+            if (!Number.isFinite(score)) continue;
+            if (exact && score > 1) continue;
+            ranked.push({ score, termIdx: scores.indexOf(score), row });
+        }
+        selected = ranked
+            .sort((a, b) => compare(a.score, b.score)
+                || compare(a.termIdx, b.termIdx)
+                || compare(a.row.origin === 'builtin-3.8.8', b.row.origin === 'builtin-3.8.8')
+                || compare(a.row.origin !== 'project', b.row.origin !== 'project')
+                || compare(a.row.name.length, b.row.name.length)
+                || compareEntries(a.row, b.row))
+            .map((item) => item.row);
+
+        // Inheritance fallback for ClassName.member queries
+        if (kind === 'all' || kind === 'api') {
+            const hasExactOwnerMember = selected.some((r) => r.name.replace(/^cc\./, '').toLowerCase() === query.toLowerCase());
+            if (!hasExactOwnerMember) {
+                inherited = resolveInheritedMembers(query, index, extendsMap);
+            }
+        }
+
+        if (kind === 'source' || (kind === 'all' && !selected.length && !inherited.length && !exact)) {
+            const hits = searchSources(query, project, engine);
+            if (hits.length) selected = hits;
+            else if (kind === 'all' && Object.hasOwn(TOPICS, lowerTopic)) {
+                for (const alias of TOPICS[lowerTopic]) {
+                    const aliasHits = searchSources(alias, project, engine);
+                    if (aliasHits.length) selected.push(...aliasHits);
+                }
+            }
+        }
+    } else if (kind === 'all') {
+        selected = selected.filter((row) => row.kind === 'config' || row.kind === 'feature');
+    }
+
+    const suggestions = (query && !selected.length && !inherited.length)
+        ? computeFuzzySuggestions(query, index, 5)
+        : [];
+
+    if (query && !selected.length && !inherited.length && !pitfalls.length) {
+        warnings.push('未找到匹配项；请核对拼写、确认已打开过编辑器生成 temp/declarations/*.d.ts，或传入 --engine <引擎目录> / 使用 --kind source。');
+    }
+
+    const matches = selected.slice(0, limit);
+    const allKinds = new Set([...matches.map((item) => item.kind), ...inherited.map((item) => item.kind)]);
+    const verify = Object.fromEntries([...allKinds].map((k) => [k, ROUTES[k]]));
+    const sortedCounts = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => compare(a, b)));
+    const roots = {};
+    if (project) roots.project = project;
+    if (engine) roots.engine = engine;
+
+    const matchCount = selected.length || inherited.length;
+    return {
+        query: query || null,
+        kind,
+        roots,
+        counts: sortedCounts,
+        match_count: matchCount,
+        matches,
+        results: matches,
+        pitfalls,
+        inherited,
+        suggestions,
+        warnings,
+        verify,
+    };
 }
 
 function printHelp() {
@@ -401,8 +751,8 @@ function printHelp() {
     console.log('  --json           以 JSON 格式输出');
     console.log('  -h, --help       显示帮助信息');
     console.log('');
-    console.log(`支持中文主题别名: ${Object.keys(TOPICS).filter(k => /[\u4e00-\u9fff]/.test(k)).join('、')}`);
-    console.log('退出码: 0 命中或统计 | 1 未命中 | 2 参数或路径错误');
+    console.log(`支持中文主题别名: ${Object.keys(TOPICS).filter((k) => /[\u4e00-\u9fff]/.test(k)).join('、')}`);
+    console.log('退出码: 0 命中/避坑/继承/统计 | 1 未命中 | 2 参数或路径错误');
 }
 
 function main(argv = process.argv.slice(2)) {
@@ -427,111 +777,49 @@ function main(argv = process.argv.slice(2)) {
     }
 
     if (positionals.length > 1) throw new Error('只接受一个查询词参数');
-    const limit = Number(values.limit ?? 30);
-    if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('--limit 必须是正整数');
-
-    const kind = values.kind ?? 'all';
-    if (kind !== 'all' && !Object.hasOwn(ROUTES, kind)) {
-        throw new Error(`无效的 --kind：${kind}（可选：all, ${Object.keys(ROUTES).join(', ')}）`);
-    }
-
-    let engine;
-    if (values.engine) {
-        const resolved = realPath(expandHome(values.engine));
-        if (!isDirectory(resolved)) throw new Error(`--engine 不是有效目录：${resolved}`);
-        engine = resolved;
-    }
-
-    let project;
-    if (values.project || !engine) {
-        const candidate = values.project ?? '.';
-        const resolved = realPath(expandHome(candidate));
-        if (!isDirectory(resolved)) throw new Error(`--project 不是有效目录：${resolved}`);
-        project = resolved;
-    }
-
-    const query = (positionals[0] ?? '').trim();
-    if (!query && kind === 'source') throw new Error('--kind source 需要提供查询词');
-    if (values.exact && (!query || kind === 'source')) throw new Error('--exact 需要配合索引查询词使用（非 source 模式）');
-
-    const warnings = [];
-    const index = kind === 'source' ? [] : buildIndex(project, engine, warnings);
-    const counts = {};
-    for (const row of index) counts[row.kind] = (counts[row.kind] || 0) + 1;
-
-    let selected = index.filter(row => kind === 'all' || row.kind === kind);
-    if (query) {
-        const lowerTopic = query.toLowerCase();
-        const terms = [query, ...(!values.exact && Object.hasOwn(TOPICS, lowerTopic) ? TOPICS[lowerTopic] : [])];
-        const ranked = [];
-        for (const row of selected) {
-            const scores = terms.map(term => rankRow(row, term));
-            const score = Math.min(...scores);
-            if (!Number.isFinite(score)) continue;
-            if (values.exact && score > 1) continue;
-            ranked.push({ score, termIdx: scores.indexOf(score), row });
-        }
-        selected = ranked
-            .sort((a, b) => compare(a.score, b.score)
-                || compare(a.termIdx, b.termIdx)
-                || compare(a.row.origin !== 'project', b.row.origin !== 'project')
-                || compare(a.row.name.length, b.row.name.length)
-                || compareEntries(a.row, b.row))
-            .map(item => item.row);
-
-        if (kind === 'source' || (kind === 'all' && !selected.length && !values.exact)) {
-            const hits = searchSources(query, project, engine);
-            if (hits.length) selected = hits;
-            else if (kind === 'all' && Object.hasOwn(TOPICS, lowerTopic)) {
-                for (const alias of TOPICS[lowerTopic]) {
-                    const aliasHits = searchSources(alias, project, engine);
-                    if (aliasHits.length) selected.push(...aliasHits);
-                }
-            }
-        }
-    } else if (kind === 'all') {
-        selected = selected.filter(row => row.kind === 'config' || row.kind === 'feature');
-    }
-
-    if (query && !selected.length) {
-        warnings.push('未找到匹配项；请核对拼写、确认已打开过编辑器生成 temp/declarations/*.d.ts，或传入 --engine <引擎目录> / 使用 --kind source。');
-    }
-
-    const results = selected.slice(0, limit);
-    const verify = Object.fromEntries([...new Set(results.map(item => item.kind))].map(k => [k, ROUTES[k]]));
-    const sortedCounts = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => compare(a, b)));
-    const roots = {};
-    if (project) roots.project = project;
-    if (engine) roots.engine = engine;
+    const payload = queryCapabilities(positionals[0] ?? '', {
+        project: values.project,
+        engine: values.engine,
+        kind: values.kind,
+        limit: values.limit,
+        exact: values.exact,
+    });
 
     if (values.json) {
-        console.log(JSON.stringify({
-            roots,
-            query: query || null,
-            kind,
-            counts: sortedCounts,
-            match_count: selected.length,
-            results,
-            verify,
-            warnings,
-        }, null, 2));
+        console.log(JSON.stringify(payload, null, 2));
     } else {
-        if (!query) {
-            const summary = Object.entries(sortedCounts).map(([k, v]) => `${k}=${v}`).join('  ') || '空';
+        if (payload.pitfalls.length) {
+            for (const p of payload.pitfalls) {
+                console.log(`[3.8.8 迁移/避坑] (${p.severity}) ${p.match} - ${p.label}`);
+                console.log(`  替代方案: ${p.replacement}`);
+                console.log(`  参考文档: ${p.doc}`);
+            }
+        }
+        if (!payload.query) {
+            const summary = Object.entries(payload.counts).map(([k, v]) => `${k}=${v}`).join('  ') || '空';
             console.log(`索引统计: ${summary}`);
         }
-        console.log(`命中 ${selected.length} 条，显示 ${results.length} 条`);
-        for (const item of results) {
+        console.log(`命中 ${payload.match_count} 条，显示 ${payload.matches.length} 条${payload.inherited.length ? `（含继承成员 ${payload.inherited.length} 条）` : ''}`);
+        for (const item of payload.matches) {
             console.log(`[${item.kind}/${item.origin}] ${item.name}  ${item.path}${item.line ? `:${item.line}` : ''}`);
             console.log(`  ${item.detail}`);
+            if (item.doc) console.log(`  说明: ${item.doc}`);
         }
-        for (const [k, direction] of Object.entries(verify)) {
+        for (const item of payload.inherited) {
+            console.log(`[继承成员/${item.origin}] ${item.via} -> ${item.name} (继承自 ${item.inheritedFrom})  ${item.path}${item.line ? `:${item.line}` : ''}`);
+            console.log(`  ${item.detail}`);
+        }
+        if (payload.suggestions.length) {
+            console.log(`你是不是要找: ${payload.suggestions.join(', ')}`);
+        }
+        for (const [k, direction] of Object.entries(payload.verify)) {
             console.log(`[核对 ${k}] ${direction}`);
         }
-        for (const warning of warnings) console.log(`提示: ${warning}`);
+        for (const warning of payload.warnings) console.log(`提示: ${warning}`);
     }
 
-    return selected.length || !query ? 0 : 1;
+    const ok = !payload.query || payload.matches.length > 0 || payload.inherited.length > 0 || payload.pitfalls.length > 0;
+    return ok ? 0 : 1;
 }
 
 if (require.main === module) {
@@ -543,4 +831,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { main, TOPICS };
+module.exports = { queryCapabilities, main, TOPICS };

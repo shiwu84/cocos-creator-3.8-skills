@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 2,
+  "name": "cocos-creator-3.8",
+  "version": "2.0.0",
+  "targetEngine": "3.8.8",
+  "priorities": {
+    "order": ["P0", "P1", "P2"],
+    "definitions": {
+      "P0": "阻断级不变量（废弃 API、直接改 position、SHOW_ALL/EXACT_FIT、跳过 releaseAll 删 Bundle、资产/.meta/UUID 损坏、TS 编译错误、越权禁用 P0）；禁止 .cocos-skill.json 静默豁免",
+      "P1": "高优工程规范（中文 @property displayName/tooltip、中文节点/预制体命名、WYSIWYG 静态 UI 边界、Widget.AlignMode.ALWAYS 冲突、1280×720 设计分辨率与 Widget 适配）；允许 .cocos-skill.json 显式覆盖",
+      "P2": "性能与稳定性建议（未配对事件监听、常驻根节点单例守卫、update/lateUpdate 热路径反模式）；可按项目实测需要调整或豁免"
+    },
+    "conflictResolution": [
+      "P0 > P1 > P2",
+      "工程实际 temp/declarations/cc.d.ts > 文档缓存",
+      "编辑器所见即所得（.scene/.prefab）> 脚本静态假设",
+      ".cocos-skill.json 显式 P1/P2 覆盖 > 默认规则（禁止静默跳过 P0）"
+    ]
+  },
+  "knowledge": [
+    {
+      "id": "rules",
+      "layer": "core",
+      "path": "knowledge/core/rules.md",
+      "title": "工程硬规则与 P0/P1/P2 优先级矩阵",
+      "triggers": ["规则", "硬规则", "规范", "优先级", "P0", "P1", "P2", "冲突裁决", "WYSIWYG", "所见即所得", "property", "displayName", "tooltip", "中文命名", "meta", "UUID", "cocos-skill.json"]
+    },
+    {
+      "id": "api-3.8.8",
+      "layer": "core",
+      "path": "knowledge/core/api-3.8.8.md",
+      "title": "Cocos Creator 3.8.8 API 核验与迁移参考",
+      "triggers": ["API", "3.8.8", "cc.d.ts", "废弃", "迁移", "LabelOutline", "LabelShadow", "cc.loader", "systemEvent", "AudioListener", "getSafeAreaRect", "node.opacity", "node.width", "node.zIndex", "cc/env", "capabilities"]
+    },
+    {
+      "id": "core-architecture",
+      "layer": "core",
+      "path": "knowledge/core/core-architecture.md",
+      "title": "核心五柱架构（场景/节点/组件/预制体/脚本）",
+      "triggers": ["架构", "五柱", "场景", "节点", "组件", "预制体", "脚本", "生命周期", "onLoad", "onEnable", "onDisable", "onDestroy", "NodePool", "对象池", "EventTarget", "事件解耦", "isValid", "UIOpacity", "UITransform", "executionOrder"]
+    },
+    {
+      "id": "skill-iteration",
+      "layer": "core",
+      "path": "knowledge/core/skill-iteration.md",
+      "title": "闭环迭代、经验晋升与跨项目同步指南",
+      "triggers": ["迭代", "进化", "经验", "lesson", "lessons.jsonl", "晋升", "promote", "eval", "评测", "回归", "compare", "rubric", "sync", "同步", "manifest"]
+    },
+    {
+      "id": "split-screen",
+      "layer": "domains",
+      "path": "knowledge/domains/split-screen.md",
+      "title": "1280×720 双人左右各半屏分屏开发指南",
+      "triggers": ["分屏", "双人分屏", "左右各半屏", "左右半屏", "半屏", "split-screen", "split screen", "Camera.rect", "rect", "玩家1相机", "玩家2相机", "左屏HUD", "右屏HUD", "分屏分割线", "FOV", "HFOV", "双人输入", "GAMEPAD", "deviceId", "raycastHalfScreen", "AudioSource"]
+    },
+    {
+      "id": "scene-transition-persist",
+      "layer": "domains",
+      "path": "knowledge/domains/scene-transition-persist.md",
+      "title": "常驻根节点过场与防重入状态机指南",
+      "triggers": ["常驻", "常驻根", "常驻节点", "过场", "过场节点", "切换场景", "切场景", "防重入", "addPersistRootNode", "removePersistRootNode", "isPersistRootNode", "EVENT_AFTER_SCENE_LAUNCH", "EVENT_BEFORE_SCENE_LAUNCH", "EVENT_BEFORE_SCENE_LOADING", "BlockInputEvents", "过场遮罩", "过场相机", "加载进度条", "单例守卫", "transition"]
+    },
+    {
+      "id": "bundle-and-preload",
+      "layer": "domains",
+      "path": "knowledge/domains/bundle-and-preload.md",
+      "title": "Asset Bundle 配置、预加载与两步卸载指南",
+      "triggers": ["Asset Bundle", "Bundle", "分包", "分包加载", "预加载", "preloadScene", "preloadDir", "loadBundle", "loadScene", "runScene", "两步卸载", "releaseAll", "removeBundle", "autoReleaseAssets", "common", "resources", "subpackage", "远程包", "MD5 Cache", "引用计数"]
+    },
+    {
+      "id": "ui-adaptation",
+      "layer": "domains",
+      "path": "knowledge/domains/ui-adaptation.md",
+      "title": "多分辨率 UI 适配、Widget 与 SafeArea 防黑边指南",
+      "triggers": ["1280x720", "1280×720", "分辨率", "不同分辨率", "多分辨率", "适配", "黑边", "防黑边", "SafeArea", "安全区域", "刘海屏", "挖孔屏", "Widget", "AlignMode", "FIXED_HEIGHT", "FIXED_WIDTH", "SHOW_ALL", "EXACT_FIT", "NO_BORDER", "window-resize", "canvas-resize", "21:9", "4:3", "16:10"]
+    },
+    {
+      "id": "gameplay",
+      "layer": "domains",
+      "path": "knowledge/domains/gameplay.md",
+      "title": "玩法闭环、输入、物理射线、音频与存档参考",
+      "triggers": ["玩法", "回合", "重开", "输入", "键盘", "触控", "手柄", "物理", "碰撞", "射线", "screenPointToRay", "raycastClosest", "音频", "AudioSource", "动画", "Label", "enableOutline", "enableShadow", "存档", "localStorage", "版本迁移"]
+    },
+    {
+      "id": "effect-material",
+      "layer": "domains",
+      "path": "knowledge/domains/effect-material.md",
+      "title": "Effect 着色器、材质实例化与程序化贴图参考",
+      "triggers": ["Effect", "Shader", "着色器", "材质", "GLSL", "EFX2205", "EFX2001", "EFX2406", "EFX3305", "UBO", "getMaterialInstance", "setSharedMaterial", "受击闪白", "passes.length", "packable", "Texture2D", "SpriteFrame", "builtin-unlit", "builtin-standard", "builtin-sprite"]
+    },
+    {
+      "id": "spine",
+      "layer": "domains",
+      "path": "knowledge/domains/spine.md",
+      "title": "Spine 3.8 骨骼动画运行时参考",
+      "triggers": ["Spine", "骨骼动画", "sp.Skeleton", "SkeletonData", "3.8.75", "4.2", "REALTIME", "SHARED_CACHE", "PRIVATE_CACHE", "TrackEntry", "setTrackEventListener", "setTrackCompleteListener", "换装", "setSkin", "setSlotsToSetupPose", "playSeq", "skel", "atlas"]
+    },
+    {
+      "id": "render-pipeline",
+      "layer": "domains",
+      "path": "knowledge/domains/render-pipeline.md",
+      "title": "渲染管线（CRP）、动态网格与性能统计参考",
+      "triggers": ["渲染管线", "CRP", "Custom Render Pipeline", "PipelineBuilder", "PostProcessBuilder", "blit-screen", "MSAA", "离屏 MSAA", "Render Pass", "自动合并", "BATCHER2D_MEM_INCREMENT", "动态网格", "createDynamicMesh", "updateSubMesh", "GFX", "WebGPU", "WebGL2", "gfxAPI", "profiler", "memoryStatus"]
+    },
+    {
+      "id": "build-platform-verify",
+      "layer": "domains",
+      "path": "knowledge/domains/build-platform-verify.md",
+      "title": "官方 CLI 构建、多平台适配与验证参考",
+      "triggers": ["构建", "CLI", "CocosCreator", "退出码", "36", "32", "34", "web-mobile", "web-desktop", "wechatgame", "bytedance-mini-game", "alipay-mini-game", "oppo-mini-game", "vivo-mini-game", "android", "16KB", "PROP_ENABLE_COMPRESS_SO", "harmonyos-next", "API 21", "build-templates", "serve-web", "cocos-profiler-p0", "PlatformSmoke", "真机验收"]
+    },
+    {
+      "id": "ui-drawcall-batching",
+      "layer": "playbooks",
+      "path": "knowledge/playbooks/ui-drawcall-batching.md",
+      "title": "UI DrawCall 合批优化排查剧本",
+      "triggers": ["DrawCall", "Draw Call", "drawcall", "合批", "合批优化", "UI 合批", "Batcher2D", "BATCHER2D_MEM_INCREMENT", "dynamicAtlas", "动态图集", "AutoAtlas", "自动图集", "Label", "CacheMode", "BITMAP", "CHAR", "NONE", "打断合批", "材质切换", "Mask", "Graphics", "profiler"]
+    },
+    {
+      "id": "memory-leak-audit",
+      "layer": "playbooks",
+      "path": "knowledge/playbooks/memory-leak-audit.md",
+      "title": "内存与显存泄漏审计剧本",
+      "triggers": ["内存泄漏", "显存", "显存泄漏", "内存暴涨", "addRef", "decRef", "RenderTexture", "targetTexture", "NodePool", "clear", "destroy", "releaseAll", "removeBundle", "isValid", "memoryStatus", "textureSize", "bufferSize", "SpriteFrame", "Texture2D", "切场景后显存"]
+    },
+    {
+      "id": "physics-2d-3d-pitfalls",
+      "layer": "playbooks",
+      "path": "knowledge/playbooks/physics-2d-3d-pitfalls.md",
+      "title": "2D/3D 物理避坑与碰撞锁死排障剧本",
+      "triggers": ["物理", "Box2D", "RigidBody2D", "Collider2D", "Contact2DType", "BEGIN_CONTACT", "碰撞回调", "销毁刚体", "锁死", "穿透", "隧道效应", "isTrigger", "sensor", "onTriggerEnter", "onCollisionEnter", "raycast", "射线", "分组掩码", "lateUpdate", "延迟队列", "Bullet"]
+    },
+    {
+      "id": "minigame-first-screen",
+      "layer": "playbooks",
+      "path": "knowledge/playbooks/minigame-first-screen.md",
+      "title": "小游戏首包 4MB 瘦身与首屏优化剧本",
+      "triggers": ["首包", "4MB", "微信", "微信小游戏", "抖音", "抖音小游戏", "小游戏", "小游戏瘦身", "瘦身", "分包", "subpackage", "start-scene", "首场景分包", "远程 Bundle", "远程包", "ASTC", "ETC2", "压缩纹理", "MD5 Cache", "merge_all_json", "zip", "WASM", "功能裁剪", "首屏"]
+    },
+    {
+      "id": "debugging-triage",
+      "layer": "playbooks",
+      "path": "knowledge/playbooks/debugging-triage.md",
+      "title": "黑屏/无法点击/闪退/报错分诊排障剧本",
+      "triggers": ["黑屏", "白屏", "无法点击", "点不动", "闪退", "排障", "排查", "报错", "异常", "localSetLayout", "黑边", "紫块", "丢失贴图", "BlockInputEvents", "clearFlags", "DEPTH_ONLY", "passes[0]", "isValid", "texSubImage2D", "EFX", "启动黑屏", "debug", "triage"]
+    }
+  ],
+  "scripts": [
+    "scripts/cocos-skill.cjs",
+    "scripts/inspect-project.cjs",
+    "scripts/capabilities.cjs",
+    "scripts/validate-project.cjs",
+    "scripts/verify-pipeline.cjs",
+    "scripts/run-evals.cjs",
+    "scripts/check-assets.cjs",
+    "scripts/scene-hint.cjs",
+    "scripts/record-lesson.cjs",
+    "scripts/sync-skill.cjs",
+    "scripts/serve-web.cjs",
+    "scripts/lib/fs-utils.cjs",
+    "scripts/lib/rule-registry.cjs",
+    "scripts/lib/api-index-3.8.8.cjs"
+  ],
+  "examples": [
+    "examples/SplitScreenController.ts",
+    "examples/SceneTransitionManager.ts",
+    "examples/TapRound.ts",
+    "examples/KeyboardMovement2D.ts",
+    "examples/PlatformSmoke.ts",
+    "examples/hit-flash.effect"
+  ],
+  "evals": {
+    "cases": "evals/cases.json",
+    "routingCases": "evals/routing-cases.json",
+    "rubric": "evals/rubric.md",
+    "fixtures": [
+      "evals/fixtures/good-project",
+      "evals/fixtures/bad-project",
+      "evals/fixtures/edge-cases-project"
+    ]
+  }
+}
