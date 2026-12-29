@@ -42,9 +42,9 @@
 - 严禁使用 2.x / 旧 3.x 废弃 API 及非 3.8.8 语法；完整禁用与迁移清单见 [api-3.8.8.md](api-3.8.8.md)。
 - 文本描边与阴影统一配置在 `Label` 组件本身（`enableOutline` / `outlineColor` / `outlineWidth`、`enableShadow` / `shadowColor` / `shadowOffset` / `shadowBlur`），使用系统字体或 TTF 且避免 `CacheMode.CHAR`。
 
-## 3. 双人左右半屏分屏与通用设计分辨率（公司默认 `1700×720`）
+## 3. 双人左右半屏分屏与通用设计分辨率（默认 `1700×720`）
 
-- 设计分辨率以项目 `settings/v2/packages/project.json` 为准，可在 `.cocos-skill.json` 通过 `designResolution` 显式声明（未配置时默认按公司双人横屏基准 **`1700 × 720`** 核验，`V05_NON_TARGET_RESOLUTION`，P1）。
+- 设计分辨率以项目 `settings/v2/packages/project.json` 为准，可在 `.cocos-skill.json` 通过 `designResolution` 显式声明（未配置时默认按默认双人横屏基准 **`1700 × 720`** 核验，`V05_NON_TARGET_RESOLUTION`，P1）。
 - 在 `settings/v2/packages/project.json` → `general.designResolution` 中配置目标宽高（默认 `width: 1700`、`height: 720`）、`fitHeight: true`、`fitWidth: false`（并在运行时按实际宽高比动态切换 `ResolutionPolicy.FIXED_HEIGHT` / `ResolutionPolicy.FIXED_WIDTH`）。
 - **严禁**使用 `ResolutionPolicy.SHOW_ALL`（产生上下/左右黑边）或 `ResolutionPolicy.EXACT_FIT`（画面拉伸变形）（`V05_SHOW_ALL_OR_EXACT_FIT`，P0）。
 - **双人模式固定为左右各半屏**：
@@ -118,7 +118,7 @@ export class LevelHudExample extends Component {
 - [ ] 全屏背景（`全屏背景`）与过场遮罩（`过场遮罩`）置于 `SafeArea` **外层**，并挂载 `Widget` 四边绝对边距为 `0`（`top/bottom/left/right = 0`）。
 - [ ] 可交互按钮与关键状态栏放在 `安全区域`（`SafeArea`）**内层**，防止刘海/圆角遮挡。
 - [ ] 双人分屏 `左屏HUD` 使用 `left=0, isAbsoluteRight=false, right=0.5`；`右屏HUD` 使用 `isAbsoluteLeft=false, left=0.5, right=0`；`分屏分割线` 水平居中且上下贴边为 `0`。
-- [ ] 项目基准比例（公司默认 `1700×720`）及常见比例 `1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）均**无黑边、无拉伸、无关键 HUD 裁切**。
+- [ ] 项目基准比例（默认 `1700×720`）及常见比例 `1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）均**无黑边、无拉伸、无关键 HUD 裁切**。
 - [ ] 动态监听 `screen.on('window-resize', ...)` 与 `view.on('canvas-resize', ...)` 均在 `onEnable` 注册、`onDisable` 注销，无泄漏（`V06_UNMATCHED_LISTENER`，P2）。
 
 ## 8. 资产身份、`.meta`/UUID 与 Asset Bundle 完整性（P0）

@@ -7,7 +7,7 @@
     "order": ["P0", "P1", "P2"],
     "definitions": {
       "P0": "阻断级不变量（废弃 API、直接改 position、SHOW_ALL/EXACT_FIT、跳过 releaseAll 删 Bundle、资产/.meta/UUID 损坏、TS 编译错误、越权禁用 P0）；禁止 .cocos-skill.json 静默豁免",
-      "P1": "高优工程规范（中文 @property displayName/tooltip、中文节点/预制体命名、WYSIWYG 静态 UI 边界、Widget.AlignMode.ALWAYS 冲突、目标设计分辨率（公司默认 1700×720）与 Widget 适配）；允许 .cocos-skill.json 显式覆盖",
+      "P1": "高优工程规范（中文 @property displayName/tooltip、中文节点/预制体命名、WYSIWYG 静态 UI 边界、Widget.AlignMode.ALWAYS 冲突、目标设计分辨率（默认 1700×720）与 Widget 适配）；允许 .cocos-skill.json 显式覆盖",
       "P2": "性能与稳定性建议（未配对事件监听、常驻根节点单例守卫、update/lateUpdate 热路径反模式）；可按项目实测需要调整或豁免"
     },
     "conflictResolution": [
@@ -50,7 +50,7 @@
       "id": "split-screen",
       "layer": "domains",
       "path": "knowledge/domains/split-screen.md",
-      "title": "双人左右各半屏分屏开发指南（公司默认 1700×720）",
+      "title": "双人左右各半屏分屏开发指南（默认 1700×720）",
       "triggers": ["分屏", "双人分屏", "左右各半屏", "左右半屏", "半屏", "1700x720", "1700×720", "850x720", "split-screen", "split screen", "Camera.rect", "rect", "玩家1相机", "玩家2相机", "左屏HUD", "右屏HUD", "分屏分割线", "FOV", "HFOV", "双人输入", "GAMEPAD", "deviceId", "raycastHalfScreen", "AudioSource"]
     },
     {

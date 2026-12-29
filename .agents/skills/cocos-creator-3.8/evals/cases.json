@@ -7,7 +7,7 @@
       "title": "双人左右各半屏分屏控制器（默认 1700×720）",
       "category": "split-screen",
       "priority": "P0",
-      "prompt": "为横屏双人游戏（公司默认 1700×720，可配设计分辨率）实现分屏控制脚本，支持单人全屏与双人左右各半屏切换，绑定编辑器中的 1P/2P 相机和百分比 Widget 的左屏HUD/右屏HUD/分屏分割线，并支持 WASD/方向键与手柄 deviceId 输入区分。",
+      "prompt": "为横屏双人游戏（默认 1700×720，可配设计分辨率）实现分屏控制脚本，支持单人全屏与双人左右各半屏切换，绑定编辑器中的 1P/2P 相机和百分比 Widget 的左屏HUD/右屏HUD/分屏分割线，并支持 WASD/方向键与手柄 deviceId 输入区分。",
       "required_patterns": [
         "new\\s+Rect\\(\\s*0\\s*,\\s*0\\s*,\\s*0\\.5\\s*,\\s*1\\s*\\)",
         "new\\s+Rect\\(\\s*0\\.5\\s*,\\s*0\\s*,\\s*0\\.5\\s*,\\s*1\\s*\\)",
@@ -82,7 +82,7 @@
       "title": "多分辨率防黑边动态策略与 SafeArea",
       "category": "widget",
       "priority": "P0",
-      "prompt": "为通用横屏游戏（公司默认 1700×720）实现动态分辨率适配组件，按当前窗口宽高比在 FIXED_HEIGHT 与 FIXED_WIDTH 间切换，结合 Widget 与 SafeArea 防止多比例视口出现黑边或裁剪，使用 3.8.8 无参 sys.getSafeAreaRect()。",
+      "prompt": "为通用横屏游戏（默认 1700×720）实现动态分辨率适配组件，按当前窗口宽高比在 FIXED_HEIGHT 与 FIXED_WIDTH 间切换，结合 Widget 与 SafeArea 防止多比例视口出现黑边或裁剪，使用 3.8.8 无参 sys.getSafeAreaRect()。",
       "required_patterns": [
         "ResolutionPolicy\\.FIXED_HEIGHT",
         "ResolutionPolicy\\.FIXED_WIDTH",

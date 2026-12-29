@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 渲染管线、动态网格与性能统计参考
 
-本文梳理 **Cocos Creator 3.8.8** 的 Custom Render Pipeline（CRP）与 Builtin/Legacy 管线选型、3.8.8 新增的离屏 MSAA / Render Pass 自动合并 / `BATCHER2D_MEM_INCREMENT`、动态网格更新、GFX/RHI 设备能力探测以及 `profiler` 性能验收方法，重点适配 **双人左右半屏（公司默认 `1700×720`，即各 `850×720`）** 场景。
+本文梳理 **Cocos Creator 3.8.8** 的 Custom Render Pipeline（CRP）与 Builtin/Legacy 管线选型、3.8.8 新增的离屏 MSAA / Render Pass 自动合并 / `BATCHER2D_MEM_INCREMENT`、动态网格更新、GFX/RHI 设备能力探测以及 `profiler` 性能验收方法，重点适配 **双人左右半屏（默认 `1700×720`，即各 `850×720`）** 场景。
 
 ## 1. Custom Render Pipeline（CRP）vs Builtin/Legacy 管线
 
@@ -32,7 +32,7 @@
 ### 2.2 Render Pass 自动合并（Auto-Merge）
 
 - 3.8.8 的 CRP 优化了 Render Pass 调度，支持自动合并兼容的相邻 Render Pass，减少 Tile-based GPU（移动设备）的 load/store 带宽消耗。
-- **最佳实践**：在左右半屏双相机架构（公司默认 `1700×720`）下，保持两台主相机输出到同一主缓冲且尺寸/格式/MSAA 设置一致，避免不必要地插入全屏中间附件打断自动合并；后处理确实需要分离纹理时控制 Pass 数量。
+- **最佳实践**：在左右半屏双相机架构（默认 `1700×720`）下，保持两台主相机输出到同一主缓冲且尺寸/格式/MSAA 设置一致，避免不必要地插入全屏中间附件打断自动合并；后处理确实需要分离纹理时控制 Pass 数量。
 
 ### 2.3 Batcher2D 与 `BATCHER2D_MEM_INCREMENT`
 

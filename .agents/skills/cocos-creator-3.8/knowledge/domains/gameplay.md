@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 玩法开发参考
 
-本文汇总 **Cocos Creator 3.8.8** 的玩法开发模式，面向 **可配置横屏设计分辨率（公司默认 `1700×720`）、支持单人全屏 ↔ 双人左右半屏（默认各 `850×720`）** 的项目架构。所有示例严格使用 `'cc'` / `'cc/env'` 官方 API，遵循编辑器所见即所得（WYSIWYG）、中文命名与 `@property` 中文元数据规范。
+本文汇总 **Cocos Creator 3.8.8** 的玩法开发模式，面向 **可配置横屏设计分辨率（默认 `1700×720`）、支持单人全屏 ↔ 双人左右半屏（默认各 `850×720`）** 的项目架构。所有示例严格使用 `'cc'` / `'cc/env'` 官方 API，遵循编辑器所见即所得（WYSIWYG）、中文命名与 `@property` 中文元数据规范。
 
 ## 1. 职责边界：编辑器所见即所得 vs 代码驱动
 
@@ -19,7 +19,7 @@
 
 可直接参考随包示例 [../../examples/TapRound.ts](../../examples/TapRound.ts)。以下为符合 Creator 3.8.8 规范的完整接线步骤与核心模式：
 
-1. **在编辑器搭建中文节点层级**（在横屏 `Canvas` 下，公司默认 `1700×720`）：
+1. **在编辑器搭建中文节点层级**（在横屏 `Canvas` 下，默认 `1700×720`）：
    - `Canvas`（挂载标准 2D `Camera`，保持 `UI_2D` 可见层）
    - `游戏控制器`（空节点，挂载回合脚本）
    - `命中按钮`（`Button` + `Widget`，尺寸覆盖中文文案“命中”）
@@ -109,7 +109,7 @@ export class TapRoundDemo extends Component {
 - **双人分屏输入映射**（详见 [split-screen.md](./split-screen.md) 与 [../../examples/SplitScreenController.ts](../../examples/SplitScreenController.ts)）：
   - **键盘**：玩家 1 使用 `WASD`（或自定义键位），玩家 2 使用方向键 `ARROW_*`。
   - **手柄**：监听 `Input.EventType.GAMEPAD_INPUT` / `GAMEPAD_CHANGE`，按 `gamepad.deviceId` 分配给玩家 1 或玩家 2（HarmonyOS NEXT 亦已在 3.8.8 原生支持游戏手柄，参见 [build-platform-verify.md](./build-platform-verify.md)）。
-  - **触控**：按屏幕/画布中线（`visibleSize.width * 0.5`，公司默认 `1700×720` 下逻辑 x = `850`）将触点分配给左屏 `玩家1` 或右屏 `玩家2`，并按触点 ID 追踪多指操作。
+  - **触控**：按屏幕/画布中线（`visibleSize.width * 0.5`，默认 `1700×720` 下逻辑 x = `850`）将触点分配给左屏 `玩家1` 或右屏 `玩家2`，并按触点 ID 追踪多指操作。
 
 ## 4. 2D / 3D 物理碰撞与分屏射线拾取
 
@@ -121,7 +121,7 @@ export class TapRoundDemo extends Component {
 
 ### 4.2 双人左右半屏 3D 射线拾取
 
-在左右半屏（公司默认 `1700×720`）下，左半屏（`0..850`）由 `玩家1相机`（`Rect(0, 0, 0.5, 1)`）渲染，右半屏（`850..1700`）由 `玩家2相机`（`Rect(0.5, 0, 0.5, 1)`）渲染。**必须使用实际渲染该半屏的 `Camera` 调用 `screenPointToRay`**，否则右侧视口拾取结果将严重偏移。
+在左右半屏（默认 `1700×720`）下，左半屏（`0..850`）由 `玩家1相机`（`Rect(0, 0, 0.5, 1)`）渲染，右半屏（`850..1700`）由 `玩家2相机`（`Rect(0.5, 0, 0.5, 1)`）渲染。**必须使用实际渲染该半屏的 `Camera` 调用 `screenPointToRay`**，否则右侧视口拾取结果将严重偏移。
 
 ```ts
 import { _decorator, Camera, Component, EventTouch, Input, input, MeshRenderer, Node, PhysicsSystem, view } from 'cc';
@@ -222,7 +222,7 @@ export function styleHudLabel(label: Label): void {
 
 ### 6.2 `Widget` 防黑边与局部坐标陷阱
 
-- 工程设计分辨率在 `settings/v2/packages/project.json` 中显式配置（**公司默认 `1700×720` 横屏**，其他项目可通过 `.cocos-skill.json` 的 `designResolution` 覆盖），禁止使用 `SHOW_ALL` 产生黑边；贴边元素在编辑器挂载 `Widget`（双人分屏用百分比边距绑定 `左屏HUD`、`右屏HUD` 与 `分屏分割线`），交互控件置于 `SafeArea` 内，全屏背景置于 `SafeArea` 外。完整方案见 [ui-adaptation.md](./ui-adaptation.md)。
+- 工程设计分辨率在 `settings/v2/packages/project.json` 中显式配置（**默认 `1700×720` 横屏**，其他项目可通过 `.cocos-skill.json` 的 `designResolution` 覆盖），禁止使用 `SHOW_ALL` 产生黑边；贴边元素在编辑器挂载 `Widget`（双人分屏用百分比边距绑定 `左屏HUD`、`右屏HUD` 与 `分屏分割线`），交互控件置于 `SafeArea` 内，全屏背景置于 `SafeArea` 外。完整方案见 [ui-adaptation.md](./ui-adaptation.md)。
 - 需要在同一帧读取 `Widget` 对齐后的位置或尺寸时，先调用 `widget.updateAlignment()`；读取动态可见区域使用 `view.getVisibleSize()` 和 `view.getVisibleOrigin()`。
 - **嵌套局部坐标陷阱**：在居中原点 `Canvas`（如默认 `1700×720`）中，若 `顶栏` 已位于 `y = 310`，其子节点 `得分文本` 要与顶栏同高，局部坐标应设为 `y = 0`，而非再次设为 `y = 310`。
 - **调试统计面板预留**：启用 `profiler.showStats()` 时，左下角会被性能面板覆盖，验收时确认关键按钮与提示文字不被遮挡。

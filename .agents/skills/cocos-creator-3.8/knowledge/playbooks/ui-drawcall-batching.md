@@ -1,6 +1,6 @@
 # UI Draw Call 合批优化实战手册（Cocos Creator 3.8.8）
 
-本手册面向 **双人左右半屏（公司默认 `1700×720`，即 `850×720` × 2）** 项目，拆解 `Batcher2D` 打断合批的根因、分层树重构模板、`Label.CacheMode` 选型、`DynamicAtlasManager` 边界、`UIOpacity` 开销与 `BATCHER2D_MEM_INCREMENT` 调优协议。
+本手册面向 **双人左右半屏（默认 `1700×720`，即 `850×720` × 2）** 项目，拆解 `Batcher2D` 打断合批的根因、分层树重构模板、`Label.CacheMode` 选型、`DynamicAtlasManager` 边界、`UIOpacity` 开销与 `BATCHER2D_MEM_INCREMENT` 调优协议。
 
 关联手册：[渲染管线与性能统计](../domains/render-pipeline.md) · [左右半屏分屏](../domains/split-screen.md) · [多分辨率适配](../domains/ui-adaptation.md) · [Effect 与材质](../domains/effect-material.md) · [工程硬规则](../core/rules.md)
 

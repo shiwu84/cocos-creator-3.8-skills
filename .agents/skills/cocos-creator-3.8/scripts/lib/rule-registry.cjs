@@ -148,7 +148,7 @@ const RULES = Object.freeze({
         defaultSeverity: 'WARN',
         allowOverride: true,
         title: '设计分辨率偏离目标基准',
-        description: 'settings/v2/packages/project.json 中 designResolution 建议与 .cocos-skill.json 或公司默认双人分屏基准 1700×720 一致。',
+        description: 'settings/v2/packages/project.json 中 designResolution 建议与 .cocos-skill.json 或默认双人分屏基准 1700×720 一致。',
         doc: 'knowledge/domains/ui-adaptation.md',
     }),
     V05_MISSING_WIDGET: Object.freeze({

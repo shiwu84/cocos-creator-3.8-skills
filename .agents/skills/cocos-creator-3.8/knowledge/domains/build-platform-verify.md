@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 构建、平台适配与验证参考
 
-本文说明 **Cocos Creator 3.8.8** 的官方命令行构建、本地预览与独立静态服务、小游戏模板适配、3.8.8 原生平台更新（Android 16KB / HarmonyOS NEXT API 21）、Creator 3.x Profiler 诊断以及 **双人左右分屏（公司默认 `1700×720` 横屏）**跨平台冒烟验收流程。
+本文说明 **Cocos Creator 3.8.8** 的官方命令行构建、本地预览与独立静态服务、小游戏模板适配、3.8.8 原生平台更新（Android 16KB / HarmonyOS NEXT API 21）、Creator 3.x Profiler 诊断以及 **双人左右分屏（默认 `1700×720` 横屏）**跨平台冒烟验收流程。
 
 ## 1. 提交前静态核验与本地 Web 预览
 
@@ -116,11 +116,11 @@ node .agents/skills/cocos-creator-3.8/scripts/serve-web.cjs --dir build/web-mobi
 
 1. 启动后核对 `[platform-capabilities]`：`sys.platform`、`sys.os`、`sys.isMobile`、`sys.hasFeature`（触摸/手柄/安全区/WASM）、`director.root?.device.gfxAPI`。
 2. 连续执行 **切后台 → 恢复** 两轮以及横屏旋转，核对 `[platform-lifecycle]` 与 `[platform-layout]`（`screen.windowSize`、`view.getVisibleSize()`、`sys.getSafeAreaRect()`）。
-3. 按以下矩阵逐项验收（公司默认 `1700×720` 横屏基准，严禁 `SHOW_ALL` 黑边）：
+3. 按以下矩阵逐项验收（默认 `1700×720` 横屏基准，严禁 `SHOW_ALL` 黑边）：
 
 | 分辨率 / 比例 | 单人全屏模式 | 双人左右分屏（`左屏HUD` + `右屏HUD`） | 通过标准 |
 | --- | --- | --- | --- |
-| `1700×720` (公司默认) | `Rect(0, 0, 1, 1)` | 左右各 `850×720` | 背景铺满无黑边，分割线精确居中，全部按钮文字完整可读 |
+| `1700×720` (默认) | `Rect(0, 0, 1, 1)` | 左右各 `850×720` | 背景铺满无黑边，分割线精确居中，全部按钮文字完整可读 |
 | `1280×720` (16:9) | `Rect(0, 0, 1, 1)` | 左右各半屏 | `FIXED_WIDTH` 上下铺满无黑边，左右 HUD 完整可读 |
 | `1680×720` (21:9) | 超宽横屏无黑边 | 左右各占 50% 宽度 | `Widget` 贴边元素不悬空脱节，安全区避开刘海/圆角 |
 | `1024×768` (4:3) | 偏方屏无黑边 | 左右各占 50% 宽度 | 切换动态适配策略后双方核心 HUD 均不被左右裁切 |

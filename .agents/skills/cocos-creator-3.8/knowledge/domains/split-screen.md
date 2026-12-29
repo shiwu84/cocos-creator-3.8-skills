@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 左右半屏分屏开发指南
 
-所有双人分屏项目默认采用可配置设计分辨率（通过 `settings/v2/packages/project.json` 与可选 `.cocos-skill.json` 的 `designResolution` 指定，**公司默认基准为 `1700×720` 横屏**），双人对战 / 合作模式一律使用 **左右各半屏（Left-Right Half-Screen）** 分屏架构：
+所有双人分屏项目默认采用可配置设计分辨率（通过 `settings/v2/packages/project.json` 与可选 `.cocos-skill.json` 的 `designResolution` 指定，**默认基准为 `1700×720` 横屏**），双人对战 / 合作模式一律使用 **左右各半屏（Left-Right Half-Screen）** 分屏架构：
 - **1P 左半屏**：`Camera.rect = new Rect(0, 0, 0.5, 1)`，默认 `1700×720` 下逻辑可视区 `850×720`
 - **2P 右半屏**：`Camera.rect = new Rect(0.5, 0, 0.5, 1)`，默认 `1700×720` 下逻辑可视区 `850×720`
 - **单人 / 菜单 / 大厅全屏**：主相机 `Camera.rect = new Rect(0, 0, 1, 1)`，禁用 2P 相机
@@ -233,7 +233,7 @@ export class SplitScreenViewExample extends Component {
 
 ## 4. 共享 `Canvas` 百分比 `Widget` HUD 布局（WYSIWYG）
 
-在 `Canvas`（按项目设计分辨率，公司默认 `1700×720`）下，**所有分屏 HUD 容器必须在编辑器内使用百分比 `Widget` 锚定**，这样在 `1700×720`、`1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）下均严格贴合各自半屏，零错位、零硬编码坐标。
+在 `Canvas`（按项目设计分辨率，默认 `1700×720`）下，**所有分屏 HUD 容器必须在编辑器内使用百分比 `Widget` 锚定**，这样在 `1700×720`、`1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）下均严格贴合各自半屏，零错位、零硬编码坐标。
 
 | 节点名 | `isAlignLeft` / `left` | `isAlignRight` / `right` | `isAlignTop` / `top` | `isAlignBottom` / `bottom` | `isAlignHorizontalCenter` | `alignMode` |
 | --- | --- | --- | --- | --- | --- | --- |

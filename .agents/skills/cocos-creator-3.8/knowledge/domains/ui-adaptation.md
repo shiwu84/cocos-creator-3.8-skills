@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 多分辨率 UI 适配与防黑边指南
 
-项目采用**通用可配置横屏设计分辨率**（通过 `settings/v2/packages/project.json` 与可选 `.cocos-skill.json` 的 `designResolution` 指定，**公司默认基准为 `1700×720`**），并以 **`Widget` + `SafeArea` + 动态适配策略** 实现零黑边、不拉伸、不裁切双人左右半屏 HUD 的全机型兼容方案。
+项目采用**通用可配置横屏设计分辨率**（通过 `settings/v2/packages/project.json` 与可选 `.cocos-skill.json` 的 `designResolution` 指定，**默认基准为 `1700×720`**），并以 **`Widget` + `SafeArea` + 动态适配策略** 实现零黑边、不拉伸、不裁切双人左右半屏 HUD 的全机型兼容方案。
 
 左右半屏分屏视口与百分比 HUD 见 [split-screen.md](./split-screen.md)；过场遮罩满屏覆盖见 [scene-transition-persist.md](./scene-transition-persist.md)；核心架构与 WYSIWYG 原则见 [../core/core-architecture.md](../core/core-architecture.md)。
 
@@ -8,11 +8,11 @@
 
 ---
 
-## 1. 设计分辨率配置（公司默认 `1700×720` 横屏）
+## 1. 设计分辨率配置（默认 `1700×720` 横屏）
 
 ### 1.1 编辑器与 `settings/v2/packages/project.json`
 
-在 **项目设置 → 项目数据** 中配置设计分辨率（公司双人分屏项目默认为 `1700 × 720`；其他项目可通过 `.cocos-skill.json` 的 `designResolution` 显式覆盖），默认勾选 **`Fit Height`**（不勾选 `Fit Width`）。对应 `settings/v2/packages/project.json` 配置如下：
+在 **项目设置 → 项目数据** 中配置设计分辨率（双人分屏项目默认为 `1700 × 720`；其他项目可通过 `.cocos-skill.json` 的 `designResolution` 显式覆盖），默认勾选 **`Fit Height`**（不勾选 `Fit Width`）。对应 `settings/v2/packages/project.json` 配置如下：
 
 ```json
 {
@@ -30,7 +30,7 @@
 ### 1.2 运行时动态切换策略（杜绝黑边且不裁切关键 2P HUD）
 
 为什么仅靠单一静态 `fitHeight: true` 还不够？
-以公司默认 `1700×720`（`aspect ≈ 2.361`）为例：
+以默认 `1700×720`（`aspect ≈ 2.361`）为例：
 - 在比设计比例更宽的屏上，`fitHeight: true`（`FIXED_HEIGHT`）高度锁定 `720`，宽度按比例扩展，左右 HUD 贴边依然宽敞舒适、无黑边；
 - 但在 **`1280×720`（16:9）**、**`1152×720`（16:10）** 或 **`1024×768`（4:3）** 上，如果继续锁高 `FIXED_HEIGHT`，可视逻辑宽度会小于设计宽度 `1700`，导致左右半屏关键 HUD 被裁出屏幕！
 
@@ -122,7 +122,7 @@ const { ccclass, property } = _decorator;
 export class DynamicResolutionAdapter extends Component {
     @property({
         displayName: '设计宽度',
-        tooltip: '项目横屏基准设计宽度（公司默认 1700）',
+        tooltip: '项目横屏基准设计宽度（默认 1700）',
     })
     public designWidth: number = 1700;
 
@@ -189,7 +189,7 @@ export class DynamicResolutionAdapter extends Component {
 
 ## 6. 多比例 WYSIWYG 防黑边验证清单
 
-在提交 UI 或分屏场景前，在 Cocos Creator 编辑器模拟视图或浏览器 DevTools 响应式预览中逐一检查以下典型横屏比例（以公司默认 `1700×720` 为例）：
+在提交 UI 或分屏场景前，在 Cocos Creator 编辑器模拟视图或浏览器 DevTools 响应式预览中逐一检查以下典型横屏比例（以默认 `1700×720` 为例）：
 
 | 分辨率 | 比例 | 预期策略 | 可视逻辑尺寸（约） | 必查验收项 |
 | --- | --- | --- | --- | --- |
@@ -200,7 +200,7 @@ export class DynamicResolutionAdapter extends Component {
 | **`1152×720`** | `16:10` | `FIXED_WIDTH` | `1700 × 1063` | 无黑边、无文本重叠、弹窗居中且高度不溢出 |
 
 附加验收项：
-- [ ] 全工程 `settings/v2/packages/project.json` 已确认与目标设计分辨率（公司默认 `1700×720`，或其他项目在 `.cocos-skill.json` 中配置的 `designResolution`）一致，未使用 `SHOW_ALL` 或 `EXACT_FIT`。
+- [ ] 全工程 `settings/v2/packages/project.json` 已确认与目标设计分辨率（默认 `1700×720`，或其他项目在 `.cocos-skill.json` 中配置的 `designResolution`）一致，未使用 `SHOW_ALL` 或 `EXACT_FIT`。
 - [ ] 所有静态 UI、`Widget`、`SafeArea`、背景节点均在 `.scene`/`.prefab` 中所见即所得配置，未在脚本内用 `new Node()` 拼装静态界面。
 - [ ] 存在刘海/挖孔模拟时，`全屏背景` 与 `过场遮罩` 仍铺满异形区边缘，而 `左屏HUD`、`右屏HUD` 与 `单屏HUD` 的可交互控件全部处于 `安全区域` 内。
 - [ ] 没有任何 `AlignMode.ALWAYS` 节点被脚本每帧 `setPosition` 或 `tween` 改动位置/尺寸。
