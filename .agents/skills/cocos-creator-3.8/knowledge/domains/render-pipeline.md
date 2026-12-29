@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 渲染管线、动态网格与性能统计参考
 
-本文梳理 **Cocos Creator 3.8.8** 的 Custom Render Pipeline（CRP）与 Builtin/Legacy 管线选型、3.8.8 新增的离屏 MSAA / Render Pass 自动合并 / `BATCHER2D_MEM_INCREMENT`、动态网格更新、GFX/RHI 设备能力探测以及 `profiler` 性能验收方法，重点适配 **`1280×720` 横屏双人左右半屏（各 `640×720`）** 场景。
+本文梳理 **Cocos Creator 3.8.8** 的 Custom Render Pipeline（CRP）与 Builtin/Legacy 管线选型、3.8.8 新增的离屏 MSAA / Render Pass 自动合并 / `BATCHER2D_MEM_INCREMENT`、动态网格更新、GFX/RHI 设备能力探测以及 `profiler` 性能验收方法，重点适配 **双人左右半屏（公司默认 `1700×720`，即各 `850×720`）** 场景。
 
 ## 1. Custom Render Pipeline（CRP）vs Builtin/Legacy 管线
 
@@ -26,18 +26,18 @@
 
 ### 2.1 WebGL2 与 WebGPU 离屏 MSAA
 
-- Creator 3.8.8 正式为 **WebGL2 与 WebGPU** 增加了**离屏 MSAA（Multisample Anti-Aliasing）** 支持，可显著改善带后处理或 `RenderTexture` 分屏（如 `640×720` 双视口）的几何锯齿。
+- Creator 3.8.8 正式为 **WebGL2 与 WebGPU** 增加了**离屏 MSAA（Multisample Anti-Aliasing）** 支持，可显著改善带后处理或 `RenderTexture` 分屏（如默认 `850×720` 双视口）的几何锯齿。
 - 开启前须评估移动浏览器与小游戏宿主带宽开销：低端机型或软件渲染下提供降级关闭选项，并在切换后确认颜色/深度附件格式兼容。
 
 ### 2.2 Render Pass 自动合并（Auto-Merge）
 
 - 3.8.8 的 CRP 优化了 Render Pass 调度，支持自动合并兼容的相邻 Render Pass，减少 Tile-based GPU（移动设备）的 load/store 带宽消耗。
-- **最佳实践**：在 `1280×720` 左右半屏双相机架构下，保持两台主相机输出到同一主缓冲且尺寸/格式/MSAA 设置一致，避免不必要地插入全屏中间附件打断自动合并；后处理确实需要分离纹理时控制 Pass 数量。
+- **最佳实践**：在左右半屏双相机架构（公司默认 `1700×720`）下，保持两台主相机输出到同一主缓冲且尺寸/格式/MSAA 设置一致，避免不必要地插入全屏中间附件打断自动合并；后处理确实需要分离纹理时控制 Pass 数量。
 
 ### 2.3 Batcher2D 与 `BATCHER2D_MEM_INCREMENT`
 
 - Creator 3.8.8 提升了 **Batcher2D 单批最大顶点数** 支持。
-- 对于 `1280×720` 双人 HUD（如双份状态条、大量描边/阴影 `Label`、列表与粒子），若控制台提示 Batcher2D 缓冲扩容或合批频繁切分，可在 **`项目设置 → 宏配置 → BATCHER2D_MEM_INCREMENT`**（单位：KB）适当上调内存步长。
+- 对于双人 HUD（如双份状态条、大量描边/阴影 `Label`、列表与粒子），若控制台提示 Batcher2D 缓冲扩容或合批频繁切分，可在 **`项目设置 → 宏配置 → BATCHER2D_MEM_INCREMENT`**（单位：KB）适当上调内存步长。
 - 调大前先用 `profiler.showStats()` 观察实际 Draw Call 与顶点峰值，避免无意义抬高静态内存占用。
 
 ## 3. 运行时动态网格更新
@@ -155,12 +155,12 @@ export function logGfxCapabilities(): void {
 - **WebGPU 读回时机**：需要从 GPU 纹理读回像素时，纹理须带 `TextureUsageBit.TRANSFER_SRC`；WebGPU 拷贝映射是异步过程，不要假定同步 `readPixels()` 在所有后端都立即可用，必要时通过画面采样或异步拷贝验证。
 - **多线程边界**：**`WorkerPool` 不是 Cocos Creator 3.8.8 内置 API**（除非在当前项目的 `temp/declarations/cc.d.ts` 中核实存在）。需要离主线程计算时，Web 平台使用标准 `new Worker(...)`，微信小游戏使用 `wx.createWorker(...)`（并做存在性探测与同步回退），详见 [build-platform-verify.md](./build-platform-verify.md)。
 
-## 5. `profiler` 统计与 `1280×720` 双人分屏性能验收
+## 5. `profiler` 统计与双人分屏性能验收
 
 在包含 `profiler` 模块的调试/开发包中，可通过 `import { profiler } from 'cc'` 调用 `profiler.showStats()` / `profiler.hideStats()`（或勾选构建配置 `showFPS`）。
 
-- **双人分屏关注点**：左右半屏两台 `640×720` 相机会各自执行裁剪与绘制（Draw Call、ShadowMap、后处理成本可能成倍变化）。建议验收时对比 **单人全屏 (`1280×720`)** 与 **双人左右分屏 (`640×720` × 2)** 两种模式；开启统计面板时注意左下角 HUD 文本/按钮是否被遮挡（参见 [ui-adaptation.md](./ui-adaptation.md)）。
-- **掉帧排查**：固定设备、实际 `gfxAPI`、分辨率（如 `1280×720`）、场景路径与操作，分别记录**冷启动**与**预热后**多轮样本（帧时间 P50 / P95、Draw / Dispatch、三角形数）。内置 Render/Present 耗时为 CPU 侧区间，归因到具体 GPU Pass 需借助后端计时扩展或平台抓帧工具。
+- **双人分屏关注点**：左右半屏两台相机（默认各 `850×720`）会各自执行裁剪与绘制（Draw Call、ShadowMap、后处理成本可能成倍变化）。建议验收时对比 **单人全屏 (`1700×720`)** 与 **双人左右分屏 (`850×720` × 2)** 两种模式；开启统计面板时注意左下角 HUD 文本/按钮是否被遮挡（参见 [ui-adaptation.md](./ui-adaptation.md)）。
+- **掉帧排查**：固定设备、实际 `gfxAPI`、分辨率（如默认 `1700×720`）、场景路径与操作，分别记录**冷启动**与**预热后**多轮样本（帧时间 P50 / P95、Draw / Dispatch、三角形数）。内置 Render/Present 耗时为 CPU 侧区间，归因到具体 GPU Pass 需借助后端计时扩展或平台抓帧工具。
 - **内存增长**：对比进场前、峰值、退出后和再次进场的 `device.memoryStatus`（Buffer / Texture MiB，属引擎记账口径，真机驻留需配合系统 Profiler 复核），并确认动态材质、动态网格、`Texture2D` 与卸载的 Bundle（见 [bundle-and-preload.md](./bundle-and-preload.md)）已释放。
 - **热点物体定位**：固定帧后逐个禁用候选节点或替换材质重测；共享合批/实例化的对象耗时为共享批次值，避免误判为单节点独占耗时。
 - **深度抓帧诊断**：HTML5 / 微信小游戏深度 CPU / DrawCall / WebGPU 管线排查配合 Creator 3.x 插件 `cocos-profiler-p0`，步骤见 [build-platform-verify.md](./build-platform-verify.md)。

@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 Effect 与材质开发参考
 
-本文说明如何在 **Cocos Creator 3.8.8** 中编写 `.effect`、移植 GLSL、保障运行时材质与 `Pass` 就绪、实现双人同屏（`1280×720` 左右半屏）互不干扰的受击闪白，以及安全生成程序化 `Texture2D → SpriteFrame`。
+本文说明如何在 **Cocos Creator 3.8.8** 中编写 `.effect`、移植 GLSL、保障运行时材质与 `Pass` 就绪、实现双人同屏（公司默认 `1700×720` 左右半屏）互不干扰的受击闪白，以及安全生成程序化 `Texture2D → SpriteFrame`。
 
 ## 1. 边界与起点选型
 
@@ -143,9 +143,9 @@ export class HitFlashController extends Component {
 
 > 若确实需要从代码新建独立材质实例，先确认 `baseMaterial.effectAsset` 可用，再调用 `const mat = new Material(); mat.initialize({ effectAsset: baseMaterial.effectAsset });`，并在组件 `onDestroy()` 中销毁自建 `Material`。
 
-## 5. 多 Renderer 共享材质时的独立属性（双人 `1280×720` 分屏）
+## 5. 多 Renderer 共享材质时的独立属性（双人左右分屏）
 
-在双人左右半屏场景（`玩家1` 在左屏 `640×720`、`玩家2` 在右屏 `640×720`，或多个 `受击目标` 共用同一 `.mtl`）中：
+在双人左右半屏场景（`玩家1` 在左屏、`玩家2` 在右屏，公司默认各 `850×720`，或多个 `受击目标` 共用同一 `.mtl`）中：
 
 - **禁止**直接对共享 `Material` 调用 `setProperty()`，否则同场所有使用该材质的模型会同时变色。
 - **正确做法**：各渲染器槽位 0 绑定同一个共享材质资产，再通过各自的 `renderer.getMaterialInstance(0)` 拿到独立材质实例后写入 `flashAmount`。槽位 0 没有材质时 `getMaterialInstance(0)` 返回 `null`，务必判空。
@@ -186,7 +186,7 @@ export function applyRgbaSprite(
 ## 7. 验收清单
 
 1. **导入与依赖检查**：编辑器导入 `assets/effects/hit-flash.effect` 无 `EFX*` 报错；运行 `node .agents/skills/cocos-creator-3.8/scripts/check-assets.cjs --all` 确保 `.effect`/`.mtl` 与 `.meta` UUID 成对完整。
-2. **双目标独立性验收**：在 `1280×720` 横屏（及双人左右分屏 `640×720` × 2）下让 `玩家1`、`玩家2`（或两个 `受击目标`）同时入镜：
+2. **双目标独立性验收**：在双人左右分屏（公司默认 `1700×720`，即 `850×720` × 2）下让 `玩家1`、`玩家2`（或两个 `受击目标`）同时入镜：
    - 仅命中左侧目标：`玩家1` 完成 `原色 → 白色 → 原色`，`玩家2` 颜色保持稳定；
    - 仅命中右侧目标：`玩家2` 变白，`玩家1` 稳定；
    - 重开后两者均恢复原色，且场景序列化 `.mtl` 未被运行时写入。

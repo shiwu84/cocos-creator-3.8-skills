@@ -27,7 +27,7 @@
 ```text
 主包（main + start-scene，仅含启动必需）
 └── 启动场景.scene
-    ├── Camera / Canvas（1280×720 横屏，动态 FIXED_HEIGHT / FIXED_WIDTH 防黑边）
+    ├── Camera / Canvas（默认 1700×720 横屏，动态 FIXED_HEIGHT / FIXED_WIDTH 防黑边）
     │   ├── 全屏背景（轻量化压缩底图或纯色渐变）
     │   └── 安全区域 → 极简加载条与提示文案
     └── 过场管理器（Scene 根直接子节点，挂 director.addPersistRootNode）

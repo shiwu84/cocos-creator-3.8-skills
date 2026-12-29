@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 多分辨率 UI 适配与防黑边指南
 
-所有项目统一以 **`1280×720` 横屏（16:9）** 作为设计分辨率基准，并以 **`Widget` + `SafeArea` + 动态适配策略** 实现零黑边、不拉伸、不裁切双人左右半屏 HUD 的全机型兼容方案。
+项目采用**通用可配置横屏设计分辨率**（通过 `settings/v2/packages/project.json` 与可选 `.cocos-skill.json` 的 `designResolution` 指定，**公司默认基准为 `1700×720`**），并以 **`Widget` + `SafeArea` + 动态适配策略** 实现零黑边、不拉伸、不裁切双人左右半屏 HUD 的全机型兼容方案。
 
 左右半屏分屏视口与百分比 HUD 见 [split-screen.md](./split-screen.md)；过场遮罩满屏覆盖见 [scene-transition-persist.md](./scene-transition-persist.md)；核心架构与 WYSIWYG 原则见 [../core/core-architecture.md](../core/core-architecture.md)。
 
@@ -8,17 +8,17 @@
 
 ---
 
-## 1. `1280×720` 横屏设计分辨率配置
+## 1. 设计分辨率配置（公司默认 `1700×720` 横屏）
 
 ### 1.1 编辑器与 `settings/v2/packages/project.json`
 
-在 **项目设置 → 项目数据** 中配置设计分辨率为 `1280 × 720`，默认勾选 **`Fit Height`**（不勾选 `Fit Width`）。对应 `settings/v2/packages/project.json` 配置如下：
+在 **项目设置 → 项目数据** 中配置设计分辨率（公司双人分屏项目默认为 `1700 × 720`；其他项目可通过 `.cocos-skill.json` 的 `designResolution` 显式覆盖），默认勾选 **`Fit Height`**（不勾选 `Fit Width`）。对应 `settings/v2/packages/project.json` 配置如下：
 
 ```json
 {
   "general": {
     "designResolution": {
-      "width": 1280,
+      "width": 1700,
       "height": 720,
       "fitWidth": false,
       "fitHeight": true
@@ -30,15 +30,16 @@
 ### 1.2 运行时动态切换策略（杜绝黑边且不裁切关键 2P HUD）
 
 为什么仅靠单一静态 `fitHeight: true` 还不够？
-- 在 **`1680×720`（21:9 超宽屏）** 上，`fitHeight: true`（`FIXED_HEIGHT`）高度锁定 `720`，宽度扩展为 `1680`，左右 HUD 贴边依然宽敞舒适、无黑边；
-- 但在 **`1024×768`（4:3）** 或 **`1152×720`（16:10）** 上，如果继续锁高 `FIXED_HEIGHT`，可视逻辑宽度会分别缩水到 **`960`** 和 **`1152`**——**低于设计宽度 `1280`**，导致左右半屏各有约 `80~160px` 被裁出屏幕！
+以公司默认 `1700×720`（`aspect ≈ 2.361`）为例：
+- 在比设计比例更宽的屏上，`fitHeight: true`（`FIXED_HEIGHT`）高度锁定 `720`，宽度按比例扩展，左右 HUD 贴边依然宽敞舒适、无黑边；
+- 但在 **`1280×720`（16:9）**、**`1152×720`（16:10）** 或 **`1024×768`（4:3）** 上，如果继续锁高 `FIXED_HEIGHT`，可视逻辑宽度会小于设计宽度 `1700`，导致左右半屏关键 HUD 被裁出屏幕！
 
-因此推荐 **按当前画布宽高比与 `16:9`（`1280 / 720`）动态切换 `FIXED_HEIGHT` / `FIXED_WIDTH`**：
+因此推荐 **按当前画布宽高比与项目设计比例 `designWidth / designHeight` 动态切换 `FIXED_HEIGHT` / `FIXED_WIDTH`**：
 
-- 当 **`screenRatio >= 1280 / 720`（比 16:9 更宽，如 16:9、19.5:9、21:9）** → 使用 `ResolutionPolicy.FIXED_HEIGHT`（高锁 `720`，宽 ≥ `1280`）；
-- 当 **`screenRatio < 1280 / 720`（比 16:9 更窄/方，如 16:10、4:3）** → 使用 `ResolutionPolicy.FIXED_WIDTH`（宽锁 `1280`，高 > `720`）。
+- 当 **`screenRatio >= designWidth / designHeight`（比设计比例更宽）** → 使用 `ResolutionPolicy.FIXED_HEIGHT`（锁高 `designHeight`，宽 ≥ `designWidth`）；
+- 当 **`screenRatio < designWidth / designHeight`（比设计比例更窄/方）** → 使用 `ResolutionPolicy.FIXED_WIDTH`（锁宽 `designWidth`，高 > `designHeight`）。
 
-这样**所有横屏比例下可视区域始终满足 `width >= 1280` 且 `height >= 720`，既零黑边，又绝不裁切双人左右半屏 HUD！**
+这样**所有横屏比例下可视区域始终满足 `width >= designWidth` 且 `height >= designHeight`，既零黑边，又绝不裁切双人左右半屏 HUD！**
 
 ---
 
@@ -46,10 +47,10 @@
 
 | 策略 | 缩放方式 | 黑边 | 畸变 | 是否裁切设计区 | 推荐度 |
 | --- | --- | --- | --- | --- | --- |
-| **`FIXED_HEIGHT`** | 高度固定 `720`，宽度按屏幕比例伸缩 | 无 | 无 | 窄屏（`<16:9`）裁左右 | 宽屏（`≥16:9`）推荐 |
-| **`FIXED_WIDTH`** | 宽度固定 `1280`，高度按屏幕比例伸缩 | 无 | 无 | 宽屏（`>16:9`）裁上下 | 窄屏（`<16:9`）推荐 |
-| **`NO_BORDER`** | 等比放大直到铺满全屏 | 无 | 无 | 任意非 16:9 都可能裁切一边 | 仅纯全屏背景/展示图考虑，不适合紧贴边 UI |
-| **`SHOW_ALL`** | 等比缩小以装下整个 `1280×720` | **有黑边** | 无 | 无 | **严禁使用**（黑边破坏沉浸感） |
+| **`FIXED_HEIGHT`** | 高度固定 `designHeight`（默认 `720`），宽度按屏幕比例伸缩 | 无 | 无 | 窄屏（`< designRatio`）裁左右 | 宽屏（`≥ designRatio`）推荐 |
+| **`FIXED_WIDTH`** | 宽度固定 `designWidth`（默认 `1700`），高度按屏幕比例伸缩 | 无 | 无 | 宽屏（`> designRatio`）裁上下 | 窄屏（`< designRatio`）推荐 |
+| **`NO_BORDER`** | 等比放大直到铺满全屏 | 无 | 无 | 任意非目标比例都可能裁切一边 | 仅纯全屏背景/展示图考虑，不适合紧贴边 UI |
+| **`SHOW_ALL`** | 等比缩小以装下整个设计区 | **有黑边** | 无 | 无 | **严禁使用**（黑边破坏沉浸感） |
 | **`EXACT_FIT`** | 独立拉伸 X/Y 轴铺满全屏 | 无 | **严重拉伸畸变** | 无 | **严禁使用** |
 
 ---
@@ -85,7 +86,7 @@
 在异形屏（刘海、灵动岛、挖孔、底部手势条）上，**切勿把 `SafeArea` 直接挂在全屏背景或过场遮罩上**，否则左右/上下会露出黑条或空白带！必须拆分为两层：
 
 ```text
-Canvas（1280×720）
+Canvas（默认 1700×720）
 ├── Camera                  # UI 相机（仅渲染 UI_2D，clearFlags = DEPTH_ONLY）
 ├── 全屏背景                # 【在 SafeArea 外部】Widget 四边 0px（ON_WINDOW_RESIZE），全出血铺满整个屏幕！
 └── 安全区域                # 【挂 SafeArea 组件】自动缩进避开刘海/圆角/手势条
@@ -121,9 +122,9 @@ const { ccclass, property } = _decorator;
 export class DynamicResolutionAdapter extends Component {
     @property({
         displayName: '设计宽度',
-        tooltip: '项目横屏基准设计宽度（默认 1280）',
+        tooltip: '项目横屏基准设计宽度（公司默认 1700）',
     })
-    public designWidth: number = 1280;
+    public designWidth: number = 1700;
 
     @property({
         displayName: '设计高度',
@@ -159,11 +160,11 @@ export class DynamicResolutionAdapter extends Component {
         const frame = screen.windowSize;
         if (frame.width <= 0 || frame.height <= 0) return;
 
-        const designRatio = this.designWidth / this.designHeight; // 1280 / 720 ≈ 1.7778
+        const designRatio = this.designWidth / this.designHeight; // 默认 1700 / 720 ≈ 2.361
         const screenRatio = frame.width / frame.height;
 
-        // 宽于或等于 16:9 锁高（宽可扩展，不裁切不留黑边）；
-        // 窄于 16:9 锁宽（高可扩展，保证 1280 宽足够双人左右 HUD）
+        // 宽于或等于设计比例锁高（宽可扩展，不裁切不留黑边）；
+        // 窄于设计比例锁宽（高可扩展，保证双人左右 HUD 完整可见）
         const policy =
             screenRatio >= designRatio
                 ? ResolutionPolicy.FIXED_HEIGHT
@@ -188,17 +189,18 @@ export class DynamicResolutionAdapter extends Component {
 
 ## 6. 多比例 WYSIWYG 防黑边验证清单
 
-在提交 UI 或分屏场景前，在 Cocos Creator 编辑器模拟视图或浏览器 DevTools 响应式预览中逐一检查以下 4 档典型横屏比例：
+在提交 UI 或分屏场景前，在 Cocos Creator 编辑器模拟视图或浏览器 DevTools 响应式预览中逐一检查以下典型横屏比例（以公司默认 `1700×720` 为例）：
 
 | 分辨率 | 比例 | 预期策略 | 可视逻辑尺寸（约） | 必查验收项 |
 | --- | --- | --- | --- | --- |
-| **`1280×720`** | `16:9` | `FIXED_HEIGHT` | `1280 × 720` | 基准图 1:1 匹配；`左屏HUD`/`右屏HUD` 各占 `640×720`，分割线严丝合缝居中 |
-| **`1680×720`** | `21:9` | `FIXED_HEIGHT` | `1680 × 720` | `全屏背景` 与 `过场遮罩` 左右铺满**零黑边**；两侧 HUD 贴各自外边无悬浮漂移；分割线仍在正中 `840` 位置 |
-| **`1024×768`** | `4:3` | `FIXED_WIDTH` | `1280 × 960` | `全屏背景` 与 `过场遮罩` 上下铺满**零黑边**；关键左右半屏按钮与血条完整可见、不被左右裁切 |
-| **`1152×720`** | `16:10` | `FIXED_WIDTH` | `1280 × 800` | 无黑边、无文本重叠、弹窗居中且高度不溢出 |
+| **`1700×720`** | `≈2.36:1` | `FIXED_HEIGHT` | `1700 × 720` | 基准图 1:1 匹配；`左屏HUD`/`右屏HUD` 各占 `850×720`，分割线严丝合缝居中 |
+| **`1280×720`** | `16:9` | `FIXED_WIDTH` | `1700 × 956` | `全屏背景` 与 `过场遮罩` 上下铺满**零黑边**；左右半屏 HUD 完整可见不被裁切 |
+| **`1680×720`** | `21:9` | `FIXED_WIDTH` | `1700 × 729` | 零黑边；两侧 HUD 贴各自外边无悬浮漂移；分割线仍在正中 |
+| **`1024×768`** | `4:3` | `FIXED_WIDTH` | `1700 × 1275` | `全屏背景` 与 `过场遮罩` 上下铺满**零黑边**；关键左右半屏按钮与血条完整可见 |
+| **`1152×720`** | `16:10` | `FIXED_WIDTH` | `1700 × 1063` | 无黑边、无文本重叠、弹窗居中且高度不溢出 |
 
 附加验收项：
-- [ ] 全工程 `settings/v2/packages/project.json` 已确认 `1280×720` 横屏，未使用 `SHOW_ALL` 或 `EXACT_FIT`。
+- [ ] 全工程 `settings/v2/packages/project.json` 已确认与目标设计分辨率（公司默认 `1700×720`，或其他项目在 `.cocos-skill.json` 中配置的 `designResolution`）一致，未使用 `SHOW_ALL` 或 `EXACT_FIT`。
 - [ ] 所有静态 UI、`Widget`、`SafeArea`、背景节点均在 `.scene`/`.prefab` 中所见即所得配置，未在脚本内用 `new Node()` 拼装静态界面。
 - [ ] 存在刘海/挖孔模拟时，`全屏背景` 与 `过场遮罩` 仍铺满异形区边缘，而 `左屏HUD`、`右屏HUD` 与 `单屏HUD` 的可交互控件全部处于 `安全区域` 内。
 - [ ] 没有任何 `AlignMode.ALWAYS` 节点被脚本每帧 `setPosition` 或 `tween` 改动位置/尺寸。

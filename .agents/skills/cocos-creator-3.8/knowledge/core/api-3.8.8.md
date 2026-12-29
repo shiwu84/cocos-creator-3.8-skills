@@ -70,7 +70,7 @@ node .agents/skills/cocos-creator-3.8/scripts/scene-hint.cjs --project .
 | `node.runAction(...)` / `cc.moveTo(...)` | `tween(node).to(...).start()` | 旧 Action 系统已移除 |
 | `cc.winSize` / `cc.view.getFrameSize()` | `view.getVisibleSize()` / `screen.windowSize` | 屏幕与可视尺寸拆分到 `screen` 与 `view` |
 | `cc.macro.ENABLE_MULTI_TOUCH` 旧全局写法 | `macro.ENABLE_MULTI_TOUCH`（从 `'cc'` 导入） | 核对 3.8.8 `cc.d.ts` 中 `macro` 字段 |
-| `ResolutionPolicy.SHOW_ALL` | `FIXED_HEIGHT` / `FIXED_WIDTH` 按 `1280/720` 动态切换 | `SHOW_ALL` 会产生黑边，违反本项目防黑边规则 |
+| `ResolutionPolicy.SHOW_ALL` | `FIXED_HEIGHT` / `FIXED_WIDTH` 按项目设计比例（公司默认 `1700/720`）动态切换 | `SHOW_ALL` 会产生黑边，违反本项目防黑边规则 |
 
 ---
 

@@ -15,7 +15,7 @@ const {
     toPosix,
     writeJsonAtomic,
 } = require('./lib/fs-utils.cjs');
-const { PRIORITY_RANK } = require('./lib/rule-registry.cjs');
+const { PRIORITY_RANK, DEFAULT_DESIGN_RESOLUTION, loadProjectConfig } = require('./lib/rule-registry.cjs');
 
 const RECEIPT_REL = path.join('.cocos-skill', 'last-verify.json');
 
@@ -85,7 +85,7 @@ function runBuildStage(project, creatorBin, platform) {
     };
 }
 
-async function runWebSmokeStage(buildDirInput) {
+async function runWebSmokeStage(buildDirInput, expectedRes = DEFAULT_DESIGN_RESOLUTION) {
     const start = Date.now();
     const resolvedDir = path.resolve(buildDirInput);
     if (!statIfPresent(resolvedDir)?.isDirectory()) {
@@ -126,8 +126,10 @@ async function runWebSmokeStage(buildDirInput) {
                 const settings = JSON.parse(settingsRes.body.replace(/^\uFEFF/, ''));
                 const dr = settings?.screen?.designResolution || settings?.general?.designResolution || null;
                 if (dr && typeof dr.width === 'number' && typeof dr.height === 'number') {
-                    resolutionOk = dr.width === 1280 && dr.height === 720;
-                    settingsCheck = `designResolution=${dr.width}×${dr.height}` + (resolutionOk ? ' [OK]' : ' [偏离 1280×720]');
+                    const targetW = expectedRes?.width ?? DEFAULT_DESIGN_RESOLUTION.width;
+                    const targetH = expectedRes?.height ?? DEFAULT_DESIGN_RESOLUTION.height;
+                    resolutionOk = dr.width === targetW && dr.height === targetH;
+                    settingsCheck = `designResolution=${dr.width}×${dr.height}` + (resolutionOk ? ' [OK]' : ` [偏离 ${targetW}×${targetH}]`);
                 } else {
                     settingsCheck = 'src/settings.json 已返回 200（未包含 designResolution 字段）';
                 }
@@ -233,7 +235,9 @@ async function runVerifyPipeline(projectDir, options = {}) {
 
     // 4. Web smoke stage (optional)
     if (options.buildDir) {
-        stages.push(await runWebSmokeStage(options.buildDir));
+        const projCfg = loadProjectConfig(project);
+        const expectedRes = projCfg.config.designResolution || DEFAULT_DESIGN_RESOLUTION;
+        stages.push(await runWebSmokeStage(options.buildDir, expectedRes));
     } else {
         stages.push({
             name: 'web-smoke',

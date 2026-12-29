@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 构建、平台适配与验证参考
 
-本文说明 **Cocos Creator 3.8.8** 的官方命令行构建、本地预览与独立静态服务、小游戏模板适配、3.8.8 原生平台更新（Android 16KB / HarmonyOS NEXT API 21）、Creator 3.x Profiler 诊断以及 **`1280×720` 横屏双人分屏**跨平台冒烟验收流程。
+本文说明 **Cocos Creator 3.8.8** 的官方命令行构建、本地预览与独立静态服务、小游戏模板适配、3.8.8 原生平台更新（Android 16KB / HarmonyOS NEXT API 21）、Creator 3.x Profiler 诊断以及 **双人左右分屏（公司默认 `1700×720` 横屏）**跨平台冒烟验收流程。
 
 ## 1. 提交前静态核验与本地 Web 预览
 
@@ -24,7 +24,7 @@ node .agents/skills/cocos-creator-3.8/scripts/capabilities.cjs Label.enableOutli
 node .agents/skills/cocos-creator-3.8/scripts/serve-web.cjs --dir build/web-mobile --port 8765
 ```
 
-浏览器打开 `http://127.0.0.1:8765` 完成 `1280×720` 与多比例验收（第 6 节）。
+浏览器打开 `http://127.0.0.1:8765` 完成 `1700×720` 与多比例验收（第 6 节）。
 
 ## 2. Cocos Creator 3.8.8 官方 CLI 构建
 
@@ -110,17 +110,18 @@ node .agents/skills/cocos-creator-3.8/scripts/serve-web.cjs --dir build/web-mobi
   3. 定位 CPU 热点、逐次 DrawCall（或 WebGPU 探针管线状态）以及进退场内存变化；支持通过扩展随包提供的 `scripts/mcp.cjs`（Node.js 22+ stdio MCP）离线查询录制。
 - 原生应用（Android / iOS / HarmonyOS NEXT）使用对应系统的原生 GPU/CPU 抓帧与性能分析器。
 
-## 6. `PlatformSmoke.ts` 跨平台冒烟与 `1280×720` 双人分屏验收清单
+## 6. `PlatformSmoke.ts` 跨平台冒烟与双人分屏验收清单
 
 将随包示例 [../../examples/PlatformSmoke.ts](../../examples/PlatformSmoke.ts) 挂载到开发场景的中文节点（如 `平台冒烟检测`），在真实构建包中运行并记录控制台输出与截图：
 
 1. 启动后核对 `[platform-capabilities]`：`sys.platform`、`sys.os`、`sys.isMobile`、`sys.hasFeature`（触摸/手柄/安全区/WASM）、`director.root?.device.gfxAPI`。
 2. 连续执行 **切后台 → 恢复** 两轮以及横屏旋转，核对 `[platform-lifecycle]` 与 `[platform-layout]`（`screen.windowSize`、`view.getVisibleSize()`、`sys.getSafeAreaRect()`）。
-3. 按以下矩阵逐项验收（`1280×720` 横屏基准，严禁 `SHOW_ALL` 黑边）：
+3. 按以下矩阵逐项验收（公司默认 `1700×720` 横屏基准，严禁 `SHOW_ALL` 黑边）：
 
 | 分辨率 / 比例 | 单人全屏模式 | 双人左右分屏（`左屏HUD` + `右屏HUD`） | 通过标准 |
 | --- | --- | --- | --- |
-| `1280×720` (16:9) | `Rect(0, 0, 1, 1)` | 左右各 `640×720` | 背景铺满无黑边，分割线精确居中，全部按钮文字完整可读 |
+| `1700×720` (公司默认) | `Rect(0, 0, 1, 1)` | 左右各 `850×720` | 背景铺满无黑边，分割线精确居中，全部按钮文字完整可读 |
+| `1280×720` (16:9) | `Rect(0, 0, 1, 1)` | 左右各半屏 | `FIXED_WIDTH` 上下铺满无黑边，左右 HUD 完整可读 |
 | `1680×720` (21:9) | 超宽横屏无黑边 | 左右各占 50% 宽度 | `Widget` 贴边元素不悬空脱节，安全区避开刘海/圆角 |
 | `1024×768` (4:3) | 偏方屏无黑边 | 左右各占 50% 宽度 | 切换动态适配策略后双方核心 HUD 均不被左右裁切 |
 | `1152×720` (16:10) | 常见平板/笔记本横屏 | 左右各占 50% 宽度 | 射线拾取与触控半屏判定精确对应各自 `Camera` |

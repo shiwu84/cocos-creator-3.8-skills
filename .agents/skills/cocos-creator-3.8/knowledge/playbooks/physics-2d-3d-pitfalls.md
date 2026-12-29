@@ -1,6 +1,6 @@
 # 2D / 3D 物理常见坑位与实战手册（Cocos Creator 3.8.8）
 
-本手册汇总 Cocos Creator 3.8.8 中 2D Box2D 与 3D 物理系统的高频踩坑点，重点覆盖 **Box2D 步进锁死安全队列**、`enabledContactListener`、碰撞矩阵与高速穿透 CCD、3D `isTrigger` 与 **`1280×720` 双人左右分屏射线路由**、对象池刚体状态复位以及 `DEBUG` 可视化调试。
+本手册汇总 Cocos Creator 3.8.8 中 2D Box2D 与 3D 物理系统的高频踩坑点，重点覆盖 **Box2D 步进锁死安全队列**、`enabledContactListener`、碰撞矩阵与高速穿透 CCD、3D `isTrigger` 与 **双人左右分屏（公司默认 `1700×720`）射线路由**、对象池刚体状态复位以及 `DEBUG` 可视化调试。
 
 关联手册：[玩法开发](../domains/gameplay.md) · [左右半屏分屏](../domains/split-screen.md) · [核心五柱架构](../core/core-architecture.md) · [工程硬规则](../core/rules.md)
 
@@ -146,7 +146,7 @@ export function sweepFastBullet2D(
 
 ---
 
-## 3. 3D 触发器、刚体碰撞与 `1280×720` 双人分屏射线路由
+## 3. 3D 触发器、刚体碰撞与双人左右分屏射线路由
 
 ### 3.1 `isTrigger` vs 实体碰撞
 
@@ -157,10 +157,10 @@ export function sweepFastBullet2D(
 
 ### 3.2 `PhysicsSystem.instance.raycastClosest` 与双人左右半屏路由
 
-双人分屏（`1280×720`）下，左半屏由 `玩家1相机`（`Rect(0, 0, 0.5, 1)`）渲染，右半屏由 `玩家2相机`（`Rect(0.5, 0, 0.5, 1)`）渲染。**必须按点击位置选对对应相机调用 `screenPointToRay`**：
+双人分屏（公司默认 `1700×720`）下，左半屏由 `玩家1相机`（`Rect(0, 0, 0.5, 1)`）渲染，右半屏由 `玩家2相机`（`Rect(0.5, 0, 0.5, 1)`）渲染。**必须按点击位置选对对应相机调用 `screenPointToRay`**：
 
 - **`screenPointToRay` 参数坐标系**：传入 **`event.getLocation()`**（屏幕坐标），**切勿**误传 `event.getUILocation()`（在 DPR / 动态缩放下两者单位不同，会造成严重偏移）。
-- **分半屏判定**：用同坐标系的 `event.getUILocation().x < view.getVisibleSize().width * 0.5`（或 `event.getLocation().x < view.getVisibleSizeInPixel().width * 0.5`）判断左屏/右屏，绝不要把屏幕像素与 `640` 硬编码比较。
+- **分半屏判定**：用同坐标系的 `event.getUILocation().x < view.getVisibleSize().width * 0.5`（或 `event.getLocation().x < view.getVisibleSizeInPixel().width * 0.5`）判断左屏/右屏，绝不要把屏幕像素与 `850` / `640` 等半宽常数硬编码比较。
 
 ```ts
 import { _decorator, Camera, Component, EventTouch, geometry, Input, input, Node, PhysicsSystem, view } from 'cc';
@@ -289,4 +289,4 @@ export class Physics2DDebugDrawer extends Component {
 }
 ```
 
-> **提示**：3D 物理调试建议在编辑器查看碰撞框或使用调试构建临时几何辅助；在 `1280×720` 双人左右分屏下核对线框时，确认 `玩家1相机` 与 `玩家2相机` 视野中的碰撞体与视觉模型严格重合。
+> **提示**：3D 物理调试建议在编辑器查看碰撞框或使用调试构建临时几何辅助；在双人左右分屏（公司默认 `1700×720`）下核对线框时，确认 `玩家1相机` 与 `玩家2相机` 视野中的碰撞体与视觉模型严格重合。

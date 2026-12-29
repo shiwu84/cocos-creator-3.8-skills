@@ -26,7 +26,7 @@
     {
       "id": "R04-ui-adaptation",
       "kind": "route",
-      "query": "1280x720 不同分辨率黑边与 SafeArea",
+      "query": "1700x720 不同分辨率黑边与 SafeArea",
       "expectDoc": "ui-adaptation",
       "topK": 3
     },

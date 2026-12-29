@@ -9,6 +9,11 @@ const PRIORITY_RANK = Object.freeze({
     P2: 2,
 });
 
+const DEFAULT_DESIGN_RESOLUTION = Object.freeze({
+    width: 1700,
+    height: 720,
+});
+
 const RULE_GROUPS = Object.freeze([
     'V00_CONFIG_ERROR',
     'V01_FORBIDDEN_API',
@@ -136,14 +141,14 @@ const RULES = Object.freeze({
         description: '避免与脚本位置/尺寸更新争抢控制权，优先使用 ON_WINDOW_RESIZE(1) 或 ONCE(0)。',
         doc: 'knowledge/domains/ui-adaptation.md',
     }),
-    V05_NON_1280x720: Object.freeze({
-        id: 'V05_NON_1280x720',
+    V05_NON_TARGET_RESOLUTION: Object.freeze({
+        id: 'V05_NON_TARGET_RESOLUTION',
         group: 'V05_RESOLUTION_AND_WIDGET',
         priority: 'P1',
         defaultSeverity: 'WARN',
         allowOverride: true,
-        title: '设计分辨率偏离 1280×720 横屏基准',
-        description: 'settings/v2/packages/project.json 中 designResolution 建议为 1280×720 横屏。',
+        title: '设计分辨率偏离目标基准',
+        description: 'settings/v2/packages/project.json 中 designResolution 建议与 .cocos-skill.json 或公司默认双人分屏基准 1700×720 一致。',
         doc: 'knowledge/domains/ui-adaptation.md',
     }),
     V05_MISSING_WIDGET: Object.freeze({
@@ -311,6 +316,7 @@ module.exports = {
     RULES,
     RULE_GROUPS,
     PRIORITY_RANK,
+    DEFAULT_DESIGN_RESOLUTION,
     loadProjectConfig,
     getRule,
     isValidRuleOrGroup,

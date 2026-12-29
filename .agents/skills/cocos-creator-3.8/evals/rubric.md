@@ -7,7 +7,7 @@
 | 级别 | 定位 | 豁免策略 | 门禁要求 |
 | --- | --- | --- | --- |
 | **P0** | 阻断级（废弃/错误 API、`position.x =`、`SHOW_ALL`/`EXACT_FIT`、`removeBundle` 缺 `releaseAll`、`.meta`/UUID 损坏、`tsc` 报错、试图关闭 P0 规则） | **禁止豁免**（`V00_P0_OVERRIDE_FORBIDDEN`） | 任何用例只要命中 `P0` 即直接判定 **FAIL** |
-| **P1** | 强规范（中文 `@property`、中文节点/预制体命名、所见即所得静态 UI、`AlignMode.ALWAYS`、非 `1280×720`、缺少 `Widget`） | 仅允许在 `.cocos-skill.json` 显式配置（如 `allowedEnglishNodes`） | 默认门禁（`--fail-on P1`）阻断失败 |
+| **P1** | 强规范（中文 `@property`、中文节点/预制体命名、所见即所得静态 UI、`AlignMode.ALWAYS`、偏离目标设计分辨率、缺少 `Widget`） | 仅允许在 `.cocos-skill.json` 显式配置（如 `allowedEnglishNodes`、`designResolution`） | 默认门禁（`--fail-on P1`）阻断失败 |
 | **P2** | 质量/性能建议（监听未配对注销、常驻单例缺守卫、`update`/`lateUpdate` 热路径分配或查找） | 允许按项目需要显式配置 | `--fail-on P2` / `--strict` 下阻断 |
 
 评分构成（满分 100 分）：

@@ -375,16 +375,18 @@ async function runSelfEval() {
     // 6. good-project inspector assertions
     const goodInsp = inspectProject(GOOD_FIXTURE);
     const has388 = goodInsp.meta?.creatorVersion === '3.8.8';
-    const has1280 = goodInsp.meta?.designResolution?.status === 'OK_1280x720';
+    const hasTargetRes = goodInsp.meta?.designResolution?.status === 'OK_TARGET_RESOLUTION'
+        && goodInsp.meta?.designResolution?.width === 1700
+        && goodInsp.meta?.designResolution?.height === 720;
     const hasSplit = goodInsp.scenes?.scenes?.some((s) => s.viewportLayout === 'left-right-split');
     const hasBundle = goodInsp.bundles?.bundles?.some((b) => b.name === '关卡分包');
     const hasPrefab = goodInsp.prefabs?.prefabs?.some((p) => p.fileName === '玩家角色.prefab');
     const hasScript = goodInsp.scripts?.scripts?.some((s) => s.ccclasses.includes('DemoController'));
-    const inspOk = has388 && has1280 && hasSplit && hasBundle && hasPrefab && hasScript;
+    const inspOk = has388 && hasTargetRes && hasSplit && hasBundle && hasPrefab && hasScript;
     add(
         'self.good_fixture_inspector',
         inspOk,
-        `3.8.8=${has388}, 1280x720=${has1280}, split=${hasSplit}, bundle=${hasBundle}, prefab=${hasPrefab}, script=${hasScript}`,
+        `3.8.8=${has388}, 1700x720=${hasTargetRes}, split=${hasSplit}, bundle=${hasBundle}, prefab=${hasPrefab}, script=${hasScript}`,
     );
 
     // 7. bad-project: 100% recall on all 8 static rule families + P0/P1/P2 > 0

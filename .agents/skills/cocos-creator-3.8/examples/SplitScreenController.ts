@@ -48,7 +48,7 @@ export interface PlayerRayResult {
 }
 
 /**
- * 1280×720 横屏双人左右半屏分屏控制器（Cocos Creator 3.8.8）。
+ * 通用双人左右半屏分屏控制器（Cocos Creator 3.8.8；公司默认设计分辨率 1700×720，单侧半屏 850×720）。
  *
  * 编辑器所见即所得约定：
  * - 单屏HUD、左屏HUD、右屏HUD、分屏分割线 的布局、尺寸与百分比 Widget 均在编辑器内配置；
@@ -107,13 +107,13 @@ export class SplitScreenController extends Component {
 
     @property({
         displayName: '设计宽度',
-        tooltip: '横屏基准设计宽度，默认 1280',
+        tooltip: '项目基准设计宽度，默认 1700（请与 Project Settings 中 designResolution 保持一致）',
     })
-    public designWidth = 1280;
+    public designWidth = 1700;
 
     @property({
         displayName: '设计高度',
-        tooltip: '横屏基准设计高度，默认 720',
+        tooltip: '项目基准设计高度，默认 720（请与 Project Settings 中 designResolution 保持一致）',
     })
     public designHeight = 720;
 

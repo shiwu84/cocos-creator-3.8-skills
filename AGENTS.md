@@ -4,13 +4,13 @@
 
 ## 规范优先级与冲突裁决
 
-- **三级优先级**：**P0**（阻断级不变量：废弃 API、直接改 `position`、`SHOW_ALL`/`EXACT_FIT`、跳过 `releaseAll()` 删 Bundle、资产/`.meta`/UUID、TS 编译、禁止静默覆盖 P0） > **P1**（中文 `@property`、中文命名、WYSIWYG 边界、`Widget.AlignMode.ALWAYS`、`1280×720` 与 `Widget` 适配） > **P2**（监听配对、常驻单例守卫、热路径反模式）。
+- **三级优先级**：**P0**（阻断级不变量：废弃 API、直接改 `position`、`SHOW_ALL`/`EXACT_FIT`、跳过 `releaseAll()` 删 Bundle、资产/`.meta`/UUID、TS 编译、禁止静默覆盖 P0） > **P1**（中文 `@property`、中文命名、WYSIWYG 边界、`Widget.AlignMode.ALWAYS`、目标设计分辨率与 `Widget` 适配） > **P2**（监听配对、常驻单例守卫、热路径反模式）。
 - **裁决顺序**：`P0 > P1 > P2` · `工程实际 temp/declarations/cc.d.ts > 文档缓存` · `编辑器所见即所得（.scene/.prefab）> 脚本静态假设` · `.cocos-skill.json 显式 P1/P2 覆盖 > 默认规则（禁止静默跳过 P0）`。
 
 ## 强制不变量
 
 1. **官方 3.8.8 API**：脚本统一从 `'cc'` 与 `'cc/env'` 导入；调用陌生符号前用 `cocos-skill.cjs api <符号> --project .` 核验。
-2. **`1280×720` 横屏与双人左右各半屏分屏**：`settings/v2/packages/project.json` 固定 `1280×720`，动态 `FIXED_HEIGHT` / `FIXED_WIDTH` 防黑边（禁用 `SHOW_ALL` / `EXACT_FIT`）；1P `Rect(0, 0, 0.5, 1)`、2P `Rect(0.5, 0, 0.5, 1)`，配百分比 `Widget` HUD（`左屏HUD`、`右屏HUD`、`分屏分割线`）。
+2. **双人左右各半屏分屏与通用设计分辨率（公司默认 `1700×720`）**：设计分辨率以 `settings/v2/packages/project.json` 为准（可在 `.cocos-skill.json` 通过 `designResolution` 显式指定，公司项目默认 `1700×720` 横屏），运行时按实际宽高比动态 `FIXED_HEIGHT` / `FIXED_WIDTH` 防黑边（禁用 `SHOW_ALL` / `EXACT_FIT`）；双人模式固定 1P `Rect(0, 0, 0.5, 1)`、2P `Rect(0.5, 0, 0.5, 1)`（默认单侧 `850×720`），配百分比 `Widget` HUD（`左屏HUD`、`右屏HUD`、`分屏分割线`）。
 3. **所见即所得（WYSIWYG）与代码边界**：静态 UI、锚点、预制体结构、初始 Transform、`UITransform`、`Widget` 与默认相机在 `.scene`/`.prefab` 配置；代码仅驱动运行时位移、`Camera.rect`/跟随、`tween` 与 `instantiate`/`NodePool`，勿与 `Widget.AlignMode.ALWAYS` 争抢位置尺寸。
 4. **中文 `@property` 与中文命名**：每个 `@property` 均写明中文 `displayName` 与 `tooltip`；业务场景节点（`Canvas`/`Camera` 除外）与 `.prefab` 文件名/根节点均使用中文。
 5. **资产与 `.meta`/UUID 完整性**：移动/重命名/删除资产及 Asset Bundle 时成对处理 `.meta`；释放旧 Bundle 严格先 `releaseAll()` 再 `removeBundle()`。
@@ -32,4 +32,4 @@
 ## 验收基准
 
 - 完整规则与优先级矩阵见 [`.agents/skills/cocos-creator-3.8/knowledge/core/rules.md`](.agents/skills/cocos-creator-3.8/knowledge/core/rules.md)。
-- 涉及画面、UI 或分屏改动时，需核验 `1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）无黑边且交互正常。
+- 涉及画面、UI 或分屏改动时，需核验项目基准比例（公司默认 `1700×720`）及常见比例 `1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）无黑边且交互正常。

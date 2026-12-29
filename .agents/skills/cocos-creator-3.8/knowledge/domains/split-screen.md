@@ -1,8 +1,8 @@
 # Cocos Creator 3.8.8 左右半屏分屏开发指南
 
-所有项目默认采用 **`1280×720` 横屏（16:9）设计分辨率**，双人对战 / 合作模式一律使用 **左右各半屏（Left-Right Half-Screen）** 分屏架构：
-- **1P 左半屏**：`Camera.rect = new Rect(0, 0, 0.5, 1)`，逻辑可视区 `640×720`
-- **2P 右半屏**：`Camera.rect = new Rect(0.5, 0, 0.5, 1)`，逻辑可视区 `640×720`
+所有双人分屏项目默认采用可配置设计分辨率（通过 `settings/v2/packages/project.json` 与可选 `.cocos-skill.json` 的 `designResolution` 指定，**公司默认基准为 `1700×720` 横屏**），双人对战 / 合作模式一律使用 **左右各半屏（Left-Right Half-Screen）** 分屏架构：
+- **1P 左半屏**：`Camera.rect = new Rect(0, 0, 0.5, 1)`，默认 `1700×720` 下逻辑可视区 `850×720`
+- **2P 右半屏**：`Camera.rect = new Rect(0.5, 0, 0.5, 1)`，默认 `1700×720` 下逻辑可视区 `850×720`
 - **单人 / 菜单 / 大厅全屏**：主相机 `Camera.rect = new Rect(0, 0, 1, 1)`，禁用 2P 相机
 
 完整可运行示例见 [SplitScreenController.ts](../../examples/SplitScreenController.ts)；分辨率策略与 `Widget` 防黑边见 [ui-adaptation.md](./ui-adaptation.md)；核心节点与组件边界见 [../core/core-architecture.md](../core/core-architecture.md)。
@@ -25,7 +25,7 @@
 
 ## 2. 场景结构与双相机配置
 
-### 2.1 推荐场景节点树（`1280×720` 横屏）
+### 2.1 推荐场景节点树（默认 `1700×720` 横屏，可按项目设计分辨率配置）
 
 ```text
 场景根节点
@@ -36,7 +36,7 @@
 ├── 玩家1相机          # 主游戏相机 / 1P 相机（切勿在双相机上重复挂 BGM/全局 AudioSource）
 ├── 玩家2相机          # 2P 相机（默认在菜单/单人模式 disabled；勿重复挂全局 AudioSource）
 ├── 分屏控制器          # 挂载 SplitScreenController，@property 绑定上述节点与相机
-└── Canvas             # 共享 UI 画布（1280×720，挂载 UI 相机）
+└── Canvas             # 共享 UI 画布（默认 1700×720，挂载 UI 相机）
     ├── Camera         # UI 相机（仅渲染 UI_2D，priority 高于游戏相机，DEPTH_ONLY）
     ├── 单屏HUD         # 菜单 / 大厅 / 1P 专用 UI（Widget 四边 0）
     ├── 左屏HUD         # 2P 左侧半屏 UI 容器（percentage Widget: left=0, right=0.5）
@@ -60,15 +60,15 @@
 
 #### 3D 半屏水平 FOV 校核公式
 
-当 `Camera.fovAxis = Camera.FOVAxis.VERTICAL` 时，从全屏 `16:9`（`1280×720`）切到半屏 `8:9`（`640×720`），宽高比由 `1.778` 骤降至 `0.889`（竖长比）：
+当 `Camera.fovAxis = Camera.FOVAxis.VERTICAL` 时，从全屏 `1700×720`（`aspect ≈ 2.361`）切到半屏 `850×720`（`aspect ≈ 1.181`），宽高比减半：
 
 $$\text{HFOV} = 2 \cdot \arctan\left(\tan\left(\frac{\text{VFOV}}{2}\right) \cdot \text{aspect}\right)$$
 
-| 垂直 `fov` | 全屏 `1280×720`（aspect=1.778）水平视野 | 半屏 `640×720`（aspect=0.889）水平视野 | 体验建议 |
+| 垂直 `fov` | 全屏 `1700×720`（aspect=2.361）水平视野 | 半屏 `850×720`（aspect=1.181）水平视野 | 体验建议 |
 | --- | --- | --- | --- |
-| `45°` | `72.7°` | `40.5°` | 半屏过窄，容易丢失侧方敌人 |
-| `60°` | `91.5°` | `54.7°` | 常规 3D 动作/追尾推荐基准 |
-| `65°` | `97.1°` | `59.4°` | 竞速/俯视角推荐，避免左右压迫 |
+| `45°` | `88.7°` | `52.0°` | 半屏略窄，视玩法调整 |
+| `60°` | `107.4°` | `68.5°` | 常规 3D 动作/追尾推荐基准 |
+| `65°` | `112.9°` | `73.7°` | 竞速/俯视角推荐，避免左右压迫 |
 
 > **调优提示**：可在双人分屏切换时把两台 3D 相机 `fov` 适当提高 `5°~10°`（或略微后拉跟随距离），单人全屏时恢复原值；**切勿**直接切换为 `HORIZONTAL` 却不测超宽屏 `21:9` 下垂直裁切。
 
@@ -233,7 +233,7 @@ export class SplitScreenViewExample extends Component {
 
 ## 4. 共享 `Canvas` 百分比 `Widget` HUD 布局（WYSIWYG）
 
-在 `Canvas`（`1280×720` 设计分辨率）下，**所有分屏 HUD 容器必须在编辑器内使用百分比 `Widget` 锚定**，这样在 `1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）下均严格贴合各自半屏，零错位、零硬编码坐标。
+在 `Canvas`（按项目设计分辨率，公司默认 `1700×720`）下，**所有分屏 HUD 容器必须在编辑器内使用百分比 `Widget` 锚定**，这样在 `1700×720`、`1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）下均严格贴合各自半屏，零错位、零硬编码坐标。
 
 | 节点名 | `isAlignLeft` / `left` | `isAlignRight` / `right` | `isAlignTop` / `top` | `isAlignBottom` / `bottom` | `isAlignHorizontalCenter` | `alignMode` |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -526,7 +526,7 @@ Cocos Creator 3.8.8 **没有内置 `AudioListener` 组件**（仅提供 `AudioSo
 - [ ] **唯一全局音频源**：BGM 与全局环境音统一放在常驻根节点或单独的 `音频管理器` 节点上，只挂载一份 `AudioSource`；`玩家1相机` 与 `玩家2相机` 上**不要**重复挂载全局 `AudioSource`（以免双倍叠加音量或破音）。若项目确实需要基于双人中点的 3D 空间化衰减，可在支持 Web Audio 的平台自行维护 `AudioContext.listener` 或按距离手动调整 `AudioSource.volume` / 声像。
 - [ ] **视口不互擦**：两台游戏相机 `rect` 严格不重叠（`0~0.5` 与 `0.5~1`），共享 UI 相机 `clearFlags = DEPTH_ONLY`，过场相机 `priority = 100` 且 `DEPTH_ONLY`。
 - [ ] **层掩码隔离**：游戏相机排除 `UI_2D` 与自定义过场层；UI 相机仅渲染 `UI_2D`。
-- [ ] **3D 视野校核**：已实测半屏 `640×720`（`aspect ≈ 0.889`）下的水平视野不会遮挡操作目标。
-- [ ] **百分比 `Widget` 校核**：在 `1280×720`、`1680×720`、`1024×768`、`1152×720` 四个比例下，左右 HUD 严格贴边中分且分割线居中，**零黑边**。
+- [ ] **3D 视野校核**：已实测当前设计分辨率半屏（默认 `850×720`，`aspect ≈ 1.181`）下的水平视野不会遮挡操作目标。
+- [ ] **百分比 `Widget` 校核**：在 `1700×720`、`1280×720`、`1680×720`、`1024×768`、`1152×720` 等比例下，左右 HUD 严格贴边中分且分割线居中，**零黑边**。
 - [ ] **事件与 RT 清理**：`onDisable` 中成对注销 `input.off`、`screen.off('window-resize', ...)`、`view.off('canvas-resize', ...)`；若用了 `RenderTexture`，先置空 `targetTexture` 再 `destroy()`。
 - [ ] **回切单人模式复位**：退出双人战斗返回大厅时，确认 `玩家1相机.rect` 已恢复为 `(0, 0, 1, 1)`、`玩家2相机.enabled = false`、`单屏HUD` 显示、`左屏HUD`/`右屏HUD`/`分屏分割线` 隐藏。

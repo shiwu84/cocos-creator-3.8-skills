@@ -15,7 +15,7 @@ Sync（跨项目双向同步） ← Eval（14 项自检 + 12 项路由/API + A/B
 | 能力 | 统一入口 / 底层脚本 | 解决什么问题 |
 | --- | --- | --- |
 | **Manifest 索引** | [`../../manifest.json`](../../manifest.json) | 声明 `schemaVersion: 2`、P0/P1/P2 优先级定义、4 条冲突裁决顺序、18 篇分层知识文档与触发词、脚本及评测资产 |
-| **Project Inspector** | `cocos-skill.cjs inspect --for "<任务>"`（[`../../scripts/inspect-project.cjs`](../../scripts/inspect-project.cjs)） | 一次读懂工程版本、`1280×720` 分辨率、Bundle 分包、分屏相机、预制体、脚本、近期 `open` 经验，并按任务意图推荐 Top 知识文档 |
+| **Project Inspector** | `cocos-skill.cjs inspect --for "<任务>"`（[`../../scripts/inspect-project.cjs`](../../scripts/inspect-project.cjs)） | 一次读懂工程版本、目标设计分辨率（公司默认 `1700×720`）、Bundle 分包、分屏相机、预制体、脚本、近期 `open` 经验，并按任务意图推荐 Top 知识文档 |
 | **Validation** | `cocos-skill.cjs validate`（[`../../scripts/validate-project.cjs`](../../scripts/validate-project.cjs)） | 自动捕获 `V00–V09` 问题（含 P0 越权豁免阻断、废弃 API、裸 `@property`、英文命名、WYSIWYG、黑边、Bundle/监听、`.meta`、热路径反模式） |
 | **Verify Pipeline** | `cocos-skill.cjs verify`（[`../../scripts/verify-pipeline.cjs`](../../scripts/verify-pipeline.cjs)） | 串联资产完整性、静态规范、TypeScript 类型检查与修复计划输出验证回执（默认写入 `.cocos-skill/`） |
 | **Evals** | `cocos-skill.cjs eval`（[`../../scripts/run-evals.cjs`](../../scripts/run-evals.cjs) + [`../../evals/cases.json`](../../evals/cases.json) + [`../../evals/routing-cases.json`](../../evals/routing-cases.json) + [`../../evals/rubric.md`](../../evals/rubric.md)） | 执行 14 项套件自检、12 项路由与 API 准确度测试、P0 门禁评分及 A/B 回归对比 |
@@ -50,7 +50,7 @@ node .agents/skills/cocos-creator-3.8/scripts/record-lesson.cjs list --status op
 node .agents/skills/cocos-creator-3.8/scripts/record-lesson.cjs promote L-20261229-001 \
   --target knowledge/domains/split-screen.md \
   --validator-rule V01_FORBIDDEN_API \
-  --eval-case E01-split-screen-1280x720
+  --eval-case E01-split-screen-dual
 
 # 每次修改 Skill 后执行 14 项全量自检（含 routing-cases.json）
 node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs eval --mode self

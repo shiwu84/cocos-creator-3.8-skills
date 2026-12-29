@@ -1,22 +1,22 @@
 ---
 name: cocos-creator-3.8
-description: Cocos Creator 3.8.8 游戏开发闭环技能包 v2：提供三层知识库（core/domains/playbooks）、manifest.json 智能路由、P0/P1/P2 分级规范、工程洞察（Project Inspector）、端到端验证流水线（Verify Pipeline）、API 查证（capabilities）、14 项基准自检与 12 项路由/API 评测及经验迭代。覆盖 1280×720 横屏双人左右各半屏分屏、常驻根过场、Asset Bundle 预加载、Widget/SafeArea 防黑边、WYSIWYG 边界、中文 @property 与命名、Spine 3.8、Effect、CRP、DrawCall 合批、内存泄漏、Box2D 物理排障、小游戏 4MB 首包瘦身与黑屏排障。
+description: Cocos Creator 3.8.8 游戏开发闭环技能包 v2：提供三层知识库（core/domains/playbooks）、manifest.json 智能路由、P0/P1/P2 分级规范、工程洞察（Project Inspector）、端到端验证流水线（Verify Pipeline）、API 查证（capabilities）、14 项基准自检与 12 项路由/API 评测及经验迭代。覆盖双人左右各半屏分屏（通用分辨率，公司默认 1700×720）、常驻根过场、Asset Bundle 预加载、Widget/SafeArea 防黑边、WYSIWYG 边界、中文 @property 与命名、Spine 3.8、Effect、CRP、DrawCall 合批、内存泄漏、Box2D 物理排障、小游戏 4MB 首包瘦身与黑屏排障。
 ---
 
 面向 **Cocos Creator 3.8.8** 的闭环工程技能包（`schemaVersion: 2`，`version: 2.0.0`）。所有业务脚本统一从 `'cc'` 与 `'cc/env'` 导入，并严格遵守 [`manifest.json`](manifest.json) 与 [工程硬规则](knowledge/core/rules.md) 定义的 P0/P1/P2 分级规范。
 
 ## 五步闭环开工顺序
 
-1. **工程洞察与任务路由（Inspect）**：运行 `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs inspect --project . --for "<当前任务>"` 一次读懂版本、`1280×720` 分辨率、Bundle、分屏相机、预制体、脚本、近期 `open` 经验及匹配的 Top 知识文档；陌生 API 用 `cocos-skill.cjs api <符号> --project .` 核验。
+1. **工程洞察与任务路由（Inspect）**：运行 `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs inspect --project . --for "<当前任务>"` 一次读懂版本、目标设计分辨率、Bundle、分屏相机、预制体、脚本、近期 `open` 经验及匹配的 Top 知识文档；陌生 API 用 `cocos-skill.cjs api <符号> --project .` 核验。
 2. **锁定优先级与基线（Prioritize）**：对照 [knowledge/core/rules.md](knowledge/core/rules.md) 对齐 P0/P1/P2 与冲突裁决顺序（`P0 > P1 > P2`；实际 `cc.d.ts` > 文档；`.scene/.prefab` > 静态假设；`.cocos-skill.json` 仅可覆盖 P1/P2，禁跳过 P0）。
 3. **按层按需实施（Route & Implement）**：只读取当前任务命中的 `knowledge/core/`、`knowledge/domains/` 或 `knowledge/playbooks/` 文档与对应 `examples/` 模板，避免一次性读入无关内容。
-4. **端到端验证与自修（Verify）**：完成编辑后运行 `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs verify --project .`（增量加 `--files a.ts,b.ts`），发现 P0 阻断原地修复至通过；涉画面/UI/分屏时再在真实预览或构建核验 `1280×720`、`1680×720`、`1024×768`、`1152×720` 无黑边及交互正常。
+4. **端到端验证与自修（Verify）**：完成编辑后运行 `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs verify --project .`（增量加 `--files a.ts,b.ts`），发现 P0 阻断原地修复至通过；涉画面/UI/分屏时再在真实预览或构建核验项目基准比例（公司默认 `1700×720`）及 `1280×720`、`1680×720`、`1024×768`、`1152×720` 无黑边及交互正常。
 5. **沉淀与回归评测（Iterate & Eval）**：真实踩坑或用户纠正写入 `evolution/lessons.jsonl`（`record-lesson.cjs add`）；修改本技能包后执行 `cocos-skill.cjs eval --mode self`（14/14，含 `edge-cases-project` 零误报与 12 项路由/API 测试），再用 `sync-skill.cjs` 双向同步。
 
 ## 强制基线（单源摘要）
 
 - **引擎 API（P0）**：仅用 Cocos Creator 3.8.8 官方 `'cc'` / `'cc/env'`；疑难迁移与禁用旧 API 查 [knowledge/core/api-3.8.8.md](knowledge/core/api-3.8.8.md)。
-- **分辨率与分屏（P0/P1）**：统一 `1280×720`（16:9 横屏），动态 `FIXED_HEIGHT` / `FIXED_WIDTH` 防黑边（禁用 `SHOW_ALL` / `EXACT_FIT`）；双人固定左右各半屏（1P `Rect(0, 0, 0.5, 1)`，2P `Rect(0.5, 0, 0.5, 1)`）。
+- **分辨率与分屏（P0/P1）**：设计分辨率以 `settings/v2/packages/project.json` 为准（支持 `.cocos-skill.json` 覆盖，公司默认 `1700×720` 横屏），按实际宽高比动态 `FIXED_HEIGHT` / `FIXED_WIDTH` 防黑边（禁用 `SHOW_ALL` / `EXACT_FIT`）；双人固定左右各半屏（1P `Rect(0, 0, 0.5, 1)`，2P `Rect(0.5, 0, 0.5, 1)`，默认单侧 `850×720`）。
 - **所见即所得（WYSIWYG，P0/P1）**：静态 UI、锚点、初始 Transform、`UITransform`、`Widget` 与默认相机在 `.scene`/`.prefab` 配置；代码仅驱动运行时位移（用 `setPosition` 禁直改 `position.x/y/z`）、`Camera.rect`/跟随/震动、`tween` 与 `instantiate`/`NodePool`，勿与 `Widget.AlignMode.ALWAYS` 争抢位置尺寸。
 - **中文注解与命名（P1）**：每个 `@property` 均写明中文 `displayName` 与 `tooltip`；业务场景节点（`Canvas`/`Camera` 例外）与 `.prefab` 文件名/根节点均使用中文。
 - **资产与 Bundle（P0）**：成对维护 `.meta` 与 UUID；释放旧 Bundle 严格先 `bundle.releaseAll()` 再 `assetManager.removeBundle(bundle)`。
@@ -38,10 +38,10 @@ description: Cocos Creator 3.8.8 游戏开发闭环技能包 v2：提供三层�
 
 | 任务分支 | 文档 |
 | --- | --- |
-| `1280×720` 双人左右半屏分屏、双相机参数、百分比 `Widget` HUD、双人输入与射线 | [knowledge/domains/split-screen.md](knowledge/domains/split-screen.md) |
+| 双人左右半屏分屏（公司默认 `1700×720`）、双相机参数、百分比 `Widget` HUD、双人输入与射线 | [knowledge/domains/split-screen.md](knowledge/domains/split-screen.md) |
 | 常驻根节点过场、独立高优先级过场相机、单例守卫、防重入状态机与旧包释放 | [knowledge/domains/scene-transition-persist.md](knowledge/domains/scene-transition-persist.md) |
 | 内置/自定义 Asset Bundle、压缩与分包、`preloadScene`、引用计数与两步卸载 | [knowledge/domains/bundle-and-preload.md](knowledge/domains/bundle-and-preload.md) |
-| `1280×720` 设计分辨率、动态策略防黑边、`Widget` 模式、`SafeArea` 分层与尺寸监听 | [knowledge/domains/ui-adaptation.md](knowledge/domains/ui-adaptation.md) |
+| 通用设计分辨率、动态策略防黑边、`Widget` 模式、`SafeArea` 分层与尺寸监听 | [knowledge/domains/ui-adaptation.md](knowledge/domains/ui-adaptation.md) |
 | 玩法状态机与重开、2D/3D 输入与物理射线、动画音频、本地存档、`Label` 描边阴影 | [knowledge/domains/gameplay.md](knowledge/domains/gameplay.md) |
 | `.effect` 编写与 GLSL 移植、UBO 对齐、`getMaterialInstance(0)`、程序化贴图 | [knowledge/domains/effect-material.md](knowledge/domains/effect-material.md) |
 | Spine 3.8 导入导出（排除 3.8.75 原生与 4.2）、实时模式、换装与中断清理 | [knowledge/domains/spine.md](knowledge/domains/spine.md) |
@@ -91,7 +91,7 @@ description: Cocos Creator 3.8.8 游戏开发闭环技能包 v2：提供三层�
 
 | 示例 | 适用场景 |
 | --- | --- |
-| [examples/SplitScreenController.ts](examples/SplitScreenController.ts) | `1280×720` 单屏全屏 ↔ 双人左右各半屏切换、动态防黑边、双人键鼠/手柄/分半屏触摸路由 |
+| [examples/SplitScreenController.ts](examples/SplitScreenController.ts) | 单屏全屏 ↔ 双人左右各半屏切换（默认 `1700×720`，可配）、动态防黑边、双人键鼠/手柄/分半屏触摸路由 |
 | [examples/SceneTransitionManager.ts](examples/SceneTransitionManager.ts) | `director.addPersistRootNode` 常驻根过场、Bundle 预加载进度、`tween` 淡入淡出与安全卸载 |
 | [examples/TapRound.ts](examples/TapRound.ts) | 最小可玩回合与重开闭环（WYSIWYG 绑定、中文 `@property`、对称监听注销） |
 | [examples/KeyboardMovement2D.ts](examples/KeyboardMovement2D.ts) | 读取编辑器初始坐标的 2D 键盘移动（支持 1P WASD / 2P 方向键） |

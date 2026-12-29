@@ -14,7 +14,7 @@ const {
     walkFiles,
     parseJsonl,
 } = require('./lib/fs-utils.cjs');
-const { loadProjectConfig } = require('./lib/rule-registry.cjs');
+const { loadProjectConfig, DEFAULT_DESIGN_RESOLUTION } = require('./lib/rule-registry.cjs');
 
 const SKILL_ROOT = path.resolve(__dirname, '..');
 const MANIFEST_PATH = path.join(SKILL_ROOT, 'manifest.json');
@@ -31,7 +31,7 @@ const FALLBACK_KNOWLEDGE = Object.freeze([
     { id: 'split-screen', layer: 'domains', path: 'knowledge/domains/split-screen.md', title: '双人左右各半屏分屏规范', triggers: ['双人分屏', '分屏', '左右各半屏', '半屏', 'split-screen', 'split', 'Camera', '相机', 'rect', '左屏HUD', '右屏HUD', '分屏分割线', 'FOVAxis', '1P', '2P'] },
     { id: 'scene-transition-persist', layer: 'domains', path: 'knowledge/domains/scene-transition-persist.md', title: '常驻根过场节点与平滑切场景', triggers: ['常驻根', '常驻节点', '过场', 'transition', 'addPersistRootNode', 'isPersistRootNode', '切场景', '切换场景', '防重入', '单例', 'BlockInputEvents'] },
     { id: 'bundle-and-preload', layer: 'domains', path: 'knowledge/domains/bundle-and-preload.md', title: 'Asset Bundle 分包加载与预加载', triggers: ['Asset Bundle', 'Bundle', 'bundle', 'loadBundle', 'removeBundle', '两步卸载', 'releaseAll', '预加载', 'preloadScene', 'preloadDir', '资源包', '分包加载', 'resources'] },
-    { id: 'ui-adaptation', layer: 'domains', path: 'knowledge/domains/ui-adaptation.md', title: '1280×720 多比例 UI 适配与安全区', triggers: ['1280x720', '分辨率', '不同分辨率', '适配', 'SafeArea', '安全区', 'Widget', 'FIXED_HEIGHT', 'FIXED_WIDTH', 'SHOW_ALL', 'EXACT_FIT', 'AlignMode', '黑边', '刘海屏', '超宽屏'] },
+    { id: 'ui-adaptation', layer: 'domains', path: 'knowledge/domains/ui-adaptation.md', title: '多比例 UI 适配与安全区（公司默认 1700×720）', triggers: ['1700x720', '1700×720', '1280x720', '分辨率', '不同分辨率', '适配', 'SafeArea', '安全区', 'Widget', 'FIXED_HEIGHT', 'FIXED_WIDTH', 'SHOW_ALL', 'EXACT_FIT', 'AlignMode', '黑边', '刘海屏', '超宽屏'] },
     { id: 'gameplay', layer: 'domains', path: 'knowledge/domains/gameplay.md', title: '玩法输入、音频与基础交互', triggers: ['玩法', '输入', '键盘', '触控', '手柄', 'EventGamepad', 'KeyCode', 'AudioSource', '音频', '移动', 'input'] },
     { id: 'effect-material', layer: 'domains', path: 'knowledge/domains/effect-material.md', title: 'Effect 着色器与材质实例', triggers: ['Effect', 'Shader', '着色器', '材质', 'Material', 'MaterialInstance', 'getMaterialInstance', '闪白', 'uniform'] },
     { id: 'spine', layer: 'domains', path: 'knowledge/domains/spine.md', title: 'Spine 3.8 骨骼动画与换装', triggers: ['Spine', 'spine', 'sp.Skeleton', '骨骼', '换装', 'AnimationCacheMode', 'SHARED_CACHE', 'atlas', 'skel'] },
@@ -103,6 +103,9 @@ function inspectMeta(project) {
     let collisionGroups = [];
     let renderPipeline = null;
 
+    const projCfg = loadProjectConfig(project);
+    const expectedRes = projCfg.config.designResolution || DEFAULT_DESIGN_RESOLUTION;
+
     if (statIfPresent(settingsPath)?.isFile()) {
         const settings = readJsonSafe(settingsPath);
         if (settings.ok && settings.data && typeof settings.data === 'object') {
@@ -113,15 +116,15 @@ function inspectMeta(project) {
                 const height = typeof dr.height === 'number' ? dr.height : null;
                 const fitWidth = typeof dr.fitWidth === 'boolean' ? dr.fitWidth : false;
                 const fitHeight = typeof dr.fitHeight === 'boolean' ? dr.fitHeight : false;
-                let status = 'OK_1280x720';
+                let status = 'OK_TARGET_RESOLUTION';
                 if (fitWidth && fitHeight) {
                     status = 'BLACK_BAR_RISK_SHOW_ALL';
                     warnings.push('designResolution 同时开启 fitWidth 与 fitHeight（等同 SHOW_ALL 黑边模式），建议改为动态 FIXED_HEIGHT/FIXED_WIDTH');
-                } else if (width !== 1280 || height !== 720) {
-                    status = 'NON_1280x720';
-                    warnings.push(`当前设计分辨率为 ${width}×${height}，与规范基准 1280×720 横屏不一致`);
+                } else if (width !== expectedRes.width || height !== expectedRes.height) {
+                    status = 'NON_TARGET_RESOLUTION';
+                    warnings.push(`当前设计分辨率为 ${width}×${height}，与目标基准 ${expectedRes.width}×${expectedRes.height} 不一致（可在 .cocos-skill.json 中通过 designResolution 显式配置）`);
                 }
-                designResolution = { found: true, width, height, fitWidth, fitHeight, status };
+                designResolution = { found: true, width, height, fitWidth, fitHeight, status, expected: expectedRes };
             }
             if (Array.isArray(data.layer)) {
                 customLayers = data.layer

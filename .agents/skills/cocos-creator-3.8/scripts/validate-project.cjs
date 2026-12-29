@@ -17,6 +17,7 @@ const {
 } = require('./lib/fs-utils.cjs');
 const {
     PRIORITY_RANK,
+    DEFAULT_DESIGN_RESOLUTION,
     loadProjectConfig,
     getRule,
     shouldFail,
@@ -535,14 +536,14 @@ function validateProjectSettings(project, emit, expectedRes) {
             fix: '改为 fitHeight: true, fitWidth: false 并在运行时按宽高比动态切换 FIXED_HEIGHT / FIXED_WIDTH',
         });
     }
-    const targetW = expectedRes?.width ?? 1280;
-    const targetH = expectedRes?.height ?? 720;
+    const targetW = expectedRes?.width ?? DEFAULT_DESIGN_RESOLUTION.width;
+    const targetH = expectedRes?.height ?? DEFAULT_DESIGN_RESOLUTION.height;
     if (dr.width !== targetW || dr.height !== targetH) {
-        emit('V05_NON_1280x720', {
+        emit('V05_NON_TARGET_RESOLUTION', {
             file: relPath,
             line: 1,
-            message: `designResolution 为 ${dr.width}×${dr.height}，与目标 ${targetW}×${targetH} 横屏基准不一致`,
-            fix: `将 general.designResolution 设置为 width: ${targetW}, height: ${targetH}`,
+            message: `designResolution 为 ${dr.width}×${dr.height}，与目标基准 ${targetW}×${targetH} 不一致`,
+            fix: `将 general.designResolution 设置为 width: ${targetW}, height: ${targetH}，或在 .cocos-skill.json 中配置项目的 designResolution`,
         });
     }
 }

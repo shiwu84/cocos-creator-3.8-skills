@@ -1,6 +1,6 @@
 # Cocos Creator 3.8.8 Spine 骨骼动画参考
 
-本文覆盖 **Cocos Creator 3.8.8** 的 Spine 资源版本约束、编辑器预览、`AnimationCacheMode.REALTIME` 事件驱动、TrackEntry JS 包装对象陷阱、换装顺序、中断重开以及 `1280×720` 双人分屏场景下的最佳实践。
+本文覆盖 **Cocos Creator 3.8.8** 的 Spine 资源版本约束、编辑器预览、`AnimationCacheMode.REALTIME` 事件驱动、TrackEntry JS 包装对象陷阱、换装顺序、中断重开以及双人分屏（公司默认 `1700×720`）场景下的最佳实践。
 
 ## 1. 版本兼容性与资源准备（Creator 3.8.8 硬约束）
 
@@ -171,7 +171,7 @@ export class SpineActionController extends Component {
 ## 4. 换装、双人分屏与资源释放
 
 - **换装顺序**：调用 `skeleton.setSkin(skinName)` 后紧接 `skeleton.setSlotsToSetupPose()`，确保各插槽恢复对应皮肤的 setup attachment；并在真实画面检查是否残留旧皮肤挂件。
-- **双人 `1280×720` 分屏独立性**：左屏 `玩家1骨骼`（`640×720`）与右屏 `玩家2骨骼`（`640×720`）各自挂载独立控制器实例，序号互不共享。若配合受击闪白，效果范围须限制在该角色节点或材质实例上（详见 [effect-material.md](./effect-material.md)），禁止整屏白闪遮盖另一位玩家或 HUD。
+- **双人分屏独立性**：左屏 `玩家1骨骼` 与右屏 `玩家2骨骼`（默认各 `850×720`）各自挂载独立控制器实例，序号互不共享。若配合受击闪白，效果范围须限制在该角色节点或材质实例上（详见 [effect-material.md](./effect-material.md)），禁止整屏白闪遮盖另一位玩家或 HUD。
 - **安全释放与防泄漏**：
   - 离开/重置关卡前，先使播放序号失效、清监听、将 `skeleton.skeletonData = null`（尤其是动态加载的资产）。
   - 通过 Asset Bundle 加载的 `sp.SkeletonData` 配合 `addRef()` / `decRef(true)` 管理引用计数，释放整个 Bundle 须等切场景完成且执行 `bundle.releaseAll()` → `assetManager.removeBundle(bundle)` 两步释放，见 [bundle-and-preload.md](./bundle-and-preload.md)。
@@ -181,4 +181,4 @@ export class SpineActionController extends Component {
 1. **导入与 Inspector 检查**：在 Creator 3.8.8 属性检查器预览 `.json`/`.skel` 正常出画、动画切换无报错、无缺失贴图页面，确认导出版本不是 `3.8.75`（原生构建）。
 2. **完整动作链路**：依次验证 **完整播放 → 关键帧前抢断 → 连点重开后再次触发 → 播完静置**，并在命中前、事件帧、反馈结束后分别目测位姿与计分变化。
 3. **非硬编码验证**：可在测试副本临时调整导出事件帧时间，确认计分/命中确实由 Spine 时间线事件触发，而非脚本定时器硬编码。
-4. **双人同步与内存**：双人分屏（`1280×720`，各 `640×720`）中同时触发双方攻击与重开，确认事件互不串扰、反复切换场景后无监听重复执行或内存持续上涨。
+4. **双人同步与内存**：双人分屏（公司默认 `1700×720`，各 `850×720`）中同时触发双方攻击与重开，确认事件互不串扰、反复切换场景后无监听重复执行或内存持续上涨。

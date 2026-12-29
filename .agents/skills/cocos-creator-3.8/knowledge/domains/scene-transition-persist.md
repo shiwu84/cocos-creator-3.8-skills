@@ -29,7 +29,7 @@
 
 ```text
 过场动画层.prefab（根节点：过场管理器，挂 SceneTransitionManager，直接置于 Scene 根下）
-├── 过场画布          # 专用 Canvas（RenderMode / AlignCanvasWithScreen，1280×720）
+├── 过场画布          # 专用 Canvas（RenderMode / AlignCanvasWithScreen，默认 1700×720）
 │   ├── 过场相机      # 专用 Camera（见下表参数）
 │   └── 过场遮罩      # 全屏 Node：Widget 四边 0 + UIOpacity + BlockInputEvents + Sprite（纯黑或品牌底图）
 │       ├── 加载进度条    # ProgressBar（编辑器内定位与样式调好，通过 Widget 居中靠下）
@@ -49,7 +49,7 @@
 | `过场相机` (`Camera`) | `visibility = Layers.makeMaskInclude([UI_TRANSITION])` | 只渲染过场层节点 |
 | `过场相机` (`Camera`) | `rect = new Rect(0, 0, 1, 1)` | 即使玩法处于左右半屏分屏模式，过场层也必须完整覆盖全屏 |
 | 玩法相机（`玩家1相机` / `玩家2相机`）与共享 UI `Camera` | `visibility` 排除 `UI_TRANSITION` | 防止游戏相机重复渲染过场 UI |
-| `过场遮罩` (`Widget`) | `isAlignLeft/Right/Top/Bottom = true`，全部边距 `0`，`alignMode = ON_WINDOW_RESIZE` | 保障 `1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）下均满屏覆盖，**无露边、无黑条漏光** |
+| `过场遮罩` (`Widget`) | `isAlignLeft/Right/Top/Bottom = true`，全部边距 `0`，`alignMode = ON_WINDOW_RESIZE` | 保障 `1700×720`、`1280×720`（16:9）、`1680×720`（21:9）、`1024×768`（4:3）、`1152×720`（16:10）下均满屏覆盖，**无露边、无黑条漏光** |
 | `过场遮罩` (`UIOpacity`) | 初始 `opacity = 0` | 通过 `tween(uiOpacity)` 平滑淡入到 `255` 与淡出到 `0`；**绝不使用废弃的 `node.opacity`** |
 | `过场遮罩` (`BlockInputEvents`) | 仅在过场期间 `active = true` | 过场中阻断点击与触摸穿透到底层按钮；淡出完毕后把 `过场遮罩.active = false` 即可自动解除拦截 |
 

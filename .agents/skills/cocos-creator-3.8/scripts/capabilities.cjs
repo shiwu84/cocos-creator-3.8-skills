@@ -14,7 +14,7 @@ const {
 
 const ROUTES = {
     api: '在脚本中从 "cc" 或 "cc/env" 导入，核对 temp/declarations/*.d.ts 与 tsconfig 签名，并在编辑器/目标平台验证最小行为。',
-    config: '打开 settings/v2/packages/*.json 核对配置项（如 general.designResolution 应为 1280×720 横屏，禁止 SHOW_ALL 黑边）。',
+    config: '打开 settings/v2/packages/*.json 核对配置项（如 general.designResolution 通用配置，公司默认 1700×720 双人横屏，可由 .cocos-skill.json 覆盖；禁用 SHOW_ALL 黑边）。',
     feature: '核对引擎 cc.config.json 的 modules / dependentModules 与项目引擎模块裁剪设置。',
     source: '打开匹配行检查实现与调用方，核对是否符合 Cocos Creator 3.8.8 官方 API 规范。',
 };

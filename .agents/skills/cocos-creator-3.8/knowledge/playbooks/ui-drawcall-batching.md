@@ -1,6 +1,6 @@
 # UI Draw Call 合批优化实战手册（Cocos Creator 3.8.8）
 
-本手册面向 **`1280×720` 横屏双人左右半屏（`640×720` × 2）** 项目，拆解 `Batcher2D` 打断合批的根因、分层树重构模板、`Label.CacheMode` 选型、`DynamicAtlasManager` 边界、`UIOpacity` 开销与 `BATCHER2D_MEM_INCREMENT` 调优协议。
+本手册面向 **双人左右半屏（公司默认 `1700×720`，即 `850×720` × 2）** 项目，拆解 `Batcher2D` 打断合批的根因、分层树重构模板、`Label.CacheMode` 选型、`DynamicAtlasManager` 边界、`UIOpacity` 开销与 `BATCHER2D_MEM_INCREMENT` 调优协议。
 
 关联手册：[渲染管线与性能统计](../domains/render-pipeline.md) · [左右半屏分屏](../domains/split-screen.md) · [多分辨率适配](../domains/ui-adaptation.md) · [Effect 与材质](../domains/effect-material.md) · [工程硬规则](../core/rules.md)
 
@@ -24,14 +24,14 @@ Cocos Creator 3.8.8 的 2D UI 渲染按**场景树深度优先遍历顺序**提�
 
 ---
 
-## 2. `1280×720` 双人左右半屏分层树重构（消除双倍 Draw Call）
+## 2. 双人左右半屏分层树重构（消除双倍 Draw Call）
 
 双人分屏最常见的误区是把 `左屏HUD` 和 `右屏HUD` 做成两棵**按业务卡片打包**的子树，导致渲染顺序在左、右屏来回切换贴图与字体，Draw Call 直接翻倍。
 
 ### 2.1 重构前（交错层级，约 14~20+ Draw Call）
 
 ```text
-Canvas（1280×720）
+Canvas（默认 1700×720）
 ├── 左屏HUD (Widget: left=0, right=50%)
 │   ├── 玩家1血条底板 (图集A)       # DC 1
 │   ├── 玩家1头像 (散图P1)          # DC 2 (打断)
@@ -51,7 +51,7 @@ Canvas（1280×720）
 在**编辑器内**按渲染材质把 `左屏HUD` 与 `右屏HUD` 拆为“逻辑定位保持不变、视觉按层合并”的节点树（保持全屏 `Widget` 四边 `0`，各层内部子节点仍按各自半屏锚点或 `Widget` 对齐，且**严格遵守 WYSIWYG 在 `.scene`/`.prefab` 中摆放**）：
 
 ```text
-Canvas（1280×720）
+Canvas（默认 1700×720）
 ├── 全屏背景                              # SafeArea 外层，Widget 四边 0
 ├── 安全区域                              # 挂载 SafeArea
 │   ├── UI合批底板层 (图集A)               # DC 1：双屏全部血条框、技能底板、面板底图一次合批
@@ -206,7 +206,7 @@ export class BatchingDiagnostics extends Component {
 
 ### 6.3 标准化 Before / After 验收协议
 
-每次进行 UI 合批重构，固定同一设备、同一 `gfxAPI`、关闭多余后台应用，按以下表格记录**单人全屏 (`1280×720`)** 与 **双人左右半屏 (`640×720` × 2)** 两组数据：
+每次进行 UI 合批重构，固定同一设备、同一 `gfxAPI`、关闭多余后台应用，按以下表格记录**单人全屏 (`1700×720`)** 与 **双人左右半屏 (`850×720` × 2)** 两组数据：
 
 | 指标 | 优化前（单人） | 优化后（单人） | 优化前（双人分屏） | 优化后（双人分屏） | 记录口径 |
 | --- | --- | --- | --- | --- | --- |
@@ -214,6 +214,6 @@ export class BatchingDiagnostics extends Component {
 | **Triangle / Vertices** | 填实测 | 填实测 | 填实测 | 填实测 | `profiler.showStats()` |
 | **Frame time (ms) P50/P95** | 填实测 | 填实测 | 填实测 | 填实测 | 预热 10 秒后采样（正式发布包复测） |
 | **Texture 内存 (MiB)** | 填实测 | 填实测 | 填实测 | 填实测 | `device.memoryStatus.textureSize / 1048576` |
-| **四档比例视觉回归** | 过 / 挂 | 过 / 挂 | 过 / 挂 | 过 / 挂 | `1280×720` / `1680×720` / `1024×768` / `1152×720` |
+| **多比例视觉回归** | 过 / 挂 | 过 / 挂 | 过 / 挂 | 过 / 挂 | `1700×720` / `1280×720` / `1680×720` / `1024×768` / `1152×720` |
 
 > **深度逐次 Draw Call 抓帧**：HTML5 与微信小游戏需要定位具体是哪一个节点打断批次时，配合商店插件 `cocos-profiler-p0`（步骤见 [构建与平台验收](../domains/build-platform-verify.md)），并确认左下角统计面板未遮挡 `左屏HUD` 关键按钮。
