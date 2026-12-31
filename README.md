@@ -16,7 +16,7 @@
 将以下两项复制到任意 **Cocos Creator 3.8.8** 工程根目录（保留目录层级）：
 
 - [`AGENTS.md`](AGENTS.md)
-- [`.agents/skills/cocos-creator-3.8/`](.agents/skills/cocos-creator-3.8/SKILL.md)
+- [`.agents/skills/cocos-creator-3-8/`](.agents/skills/cocos-creator-3-8/SKILL.md)
 
 若目标工程已有 `AGENTS.md`，合并其中的规范优先级声明与技能入口链接即可。
 
@@ -26,10 +26,10 @@
 
 ```sh
 # 工程自感知 + 按任务推荐相关文档与历史经验
-node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs inspect --project . --for "双人分屏 HUD 黑边"
+node .agents/skills/cocos-creator-3-8/scripts/cocos-skill.cjs inspect --project . --for "双人分屏 HUD 黑边"
 
 # 端到端验证（资产完整性 + V00–V09 规范 + TS）
-node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs verify --project .
+node .agents/skills/cocos-creator-3-8/scripts/cocos-skill.cjs verify --project .
 ```
 
 ---
@@ -71,26 +71,26 @@ flowchart LR
 
 | 场景 | 命令 |
 | --- | --- |
-| **工程洞察与文档路由** | `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs inspect --project . --for "<任务>"` |
-| **API / 主题检索** | `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs api LabelOutline --project .` |
-| **中文主题检索** | `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs api 分屏 --project .` |
-| **端到端验证流水线** | `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs verify --project .` |
-| **定向文件规范校验** | `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs validate --project . --files assets/scripts/Demo.ts` |
-| **资产与 `.meta` 检查** | `node .agents/skills/cocos-creator-3.8/scripts/check-assets.cjs --all` |
-| **多场景与挂载脚本盘点** | `node .agents/skills/cocos-creator-3.8/scripts/scene-hint.cjs --project .` |
-| **Skill 套件自检（14/14）** | `node .agents/skills/cocos-creator-3.8/scripts/cocos-skill.cjs eval --mode self` |
-| **记录踩坑 / 纠正经验** | `node .agents/skills/cocos-creator-3.8/scripts/record-lesson.cjs add --category api --title "标题" --symptom "现象" --fix "方案"` |
-| **跨项目差异对比与同步** | `node .agents/skills/cocos-creator-3.8/scripts/sync-skill.cjs diff --project "<游戏工程>" --repo "<本仓库>"` |
-| **本地 Web 构建预览** | `node .agents/skills/cocos-creator-3.8/scripts/serve-web.cjs --dir build/web-mobile --port 8765` |
+| **工程洞察与文档路由** | `node .agents/skills/cocos-creator-3-8/scripts/cocos-skill.cjs inspect --project . --for "<任务>"` |
+| **API / 主题检索** | `node .agents/skills/cocos-creator-3-8/scripts/cocos-skill.cjs api LabelOutline --project .` |
+| **中文主题检索** | `node .agents/skills/cocos-creator-3-8/scripts/cocos-skill.cjs api 分屏 --project .` |
+| **端到端验证流水线** | `node .agents/skills/cocos-creator-3-8/scripts/cocos-skill.cjs verify --project .` |
+| **定向文件规范校验** | `node .agents/skills/cocos-creator-3-8/scripts/cocos-skill.cjs validate --project . --files assets/scripts/Demo.ts` |
+| **资产与 `.meta` 检查** | `node .agents/skills/cocos-creator-3-8/scripts/check-assets.cjs --all` |
+| **多场景与挂载脚本盘点** | `node .agents/skills/cocos-creator-3-8/scripts/scene-hint.cjs --project .` |
+| **Skill 套件自检（14/14）** | `node .agents/skills/cocos-creator-3-8/scripts/cocos-skill.cjs eval --mode self` |
+| **记录踩坑 / 纠正经验** | `node .agents/skills/cocos-creator-3-8/scripts/record-lesson.cjs add --category api --title "标题" --symptom "现象" --fix "方案"` |
+| **跨项目差异对比与同步** | `node .agents/skills/cocos-creator-3-8/scripts/sync-skill.cjs diff --project "<游戏工程>" --repo "<本仓库>"` |
+| **本地 Web 构建预览** | `node .agents/skills/cocos-creator-3-8/scripts/serve-web.cjs --dir build/web-mobile --port 8765` |
 
 ### 评测评分与回归对比
 
 ```sh
 # 评分
-node .agents/skills/cocos-creator-3.8/scripts/run-evals.cjs --mode grade --case all --dir "<submission-dir>" --out .agents/skills/cocos-creator-3.8/evals/reports/candidate.json
+node .agents/skills/cocos-creator-3-8/scripts/run-evals.cjs --mode grade --case all --dir "<submission-dir>" --out .agents/skills/cocos-creator-3-8/evals/reports/candidate.json
 
 # A/B 对比
-node .agents/skills/cocos-creator-3.8/scripts/run-evals.cjs --mode compare baseline.json candidate.json
+node .agents/skills/cocos-creator-3-8/scripts/run-evals.cjs --mode compare baseline.json candidate.json
 ```
 
 ---
@@ -115,24 +115,24 @@ node .agents/skills/cocos-creator-3.8/scripts/run-evals.cjs --mode compare basel
 
 ## 知识库与示例索引
 
-完整触发词索引见 [`manifest.json`](.agents/skills/cocos-creator-3.8/manifest.json)，入口见 [`SKILL.md`](.agents/skills/cocos-creator-3.8/SKILL.md)。
+完整触发词索引见 [`manifest.json`](.agents/skills/cocos-creator-3-8/manifest.json)，入口见 [`SKILL.md`](.agents/skills/cocos-creator-3-8/SKILL.md)。
 
-### 知识库（3 层共 18 篇）
+### 知识库（3 层共 20 篇）
 
 | 层级 | 内容 |
 | --- | --- |
-| **核心层** `knowledge/core/`（4 篇） | [rules.md](.agents/skills/cocos-creator-3.8/knowledge/core/rules.md)（P0/P1/P2 矩阵）· [api-3.8.8.md](.agents/skills/cocos-creator-3.8/knowledge/core/api-3.8.8.md)（API 查证与迁移）· [core-architecture.md](.agents/skills/cocos-creator-3.8/knowledge/core/core-architecture.md)（五柱架构）· [skill-iteration.md](.agents/skills/cocos-creator-3.8/knowledge/core/skill-iteration.md)（闭环迭代） |
-| **领域层** `knowledge/domains/`（9 篇） | [split-screen.md](.agents/skills/cocos-creator-3.8/knowledge/domains/split-screen.md) · [scene-transition-persist.md](.agents/skills/cocos-creator-3.8/knowledge/domains/scene-transition-persist.md) · [bundle-and-preload.md](.agents/skills/cocos-creator-3.8/knowledge/domains/bundle-and-preload.md) · [ui-adaptation.md](.agents/skills/cocos-creator-3.8/knowledge/domains/ui-adaptation.md) · [gameplay.md](.agents/skills/cocos-creator-3.8/knowledge/domains/gameplay.md) · [effect-material.md](.agents/skills/cocos-creator-3.8/knowledge/domains/effect-material.md) · [spine.md](.agents/skills/cocos-creator-3.8/knowledge/domains/spine.md) · [render-pipeline.md](.agents/skills/cocos-creator-3.8/knowledge/domains/render-pipeline.md) · [build-platform-verify.md](.agents/skills/cocos-creator-3.8/knowledge/domains/build-platform-verify.md) |
-| **剧本层** `knowledge/playbooks/`（5 篇） | [ui-drawcall-batching.md](.agents/skills/cocos-creator-3.8/knowledge/playbooks/ui-drawcall-batching.md) · [memory-leak-audit.md](.agents/skills/cocos-creator-3.8/knowledge/playbooks/memory-leak-audit.md) · [physics-2d-3d-pitfalls.md](.agents/skills/cocos-creator-3.8/knowledge/playbooks/physics-2d-3d-pitfalls.md) · [minigame-first-screen.md](.agents/skills/cocos-creator-3.8/knowledge/playbooks/minigame-first-screen.md) · [debugging-triage.md](.agents/skills/cocos-creator-3.8/knowledge/playbooks/debugging-triage.md) |
+| **核心层** `knowledge/core/`（4 篇） | [rules.md](.agents/skills/cocos-creator-3-8/knowledge/core/rules.md)（P0/P1/P2 矩阵）· [api-3.8.8.md](.agents/skills/cocos-creator-3-8/knowledge/core/api-3.8.8.md)（API 查证与迁移）· [core-architecture.md](.agents/skills/cocos-creator-3-8/knowledge/core/core-architecture.md)（五柱架构）· [skill-iteration.md](.agents/skills/cocos-creator-3-8/knowledge/core/skill-iteration.md)（闭环迭代） |
+| **领域层** `knowledge/domains/`（10 篇） | [split-screen.md](.agents/skills/cocos-creator-3-8/knowledge/domains/split-screen.md) · [scene-transition-persist.md](.agents/skills/cocos-creator-3-8/knowledge/domains/scene-transition-persist.md) · [bundle-and-preload.md](.agents/skills/cocos-creator-3-8/knowledge/domains/bundle-and-preload.md) · [ui-adaptation.md](.agents/skills/cocos-creator-3-8/knowledge/domains/ui-adaptation.md) · [ui-visual-craft.md](.agents/skills/cocos-creator-3-8/knowledge/domains/ui-visual-craft.md) · [gameplay.md](.agents/skills/cocos-creator-3-8/knowledge/domains/gameplay.md) · [effect-material.md](.agents/skills/cocos-creator-3-8/knowledge/domains/effect-material.md) · [spine.md](.agents/skills/cocos-creator-3-8/knowledge/domains/spine.md) · [render-pipeline.md](.agents/skills/cocos-creator-3-8/knowledge/domains/render-pipeline.md) · [build-platform-verify.md](.agents/skills/cocos-creator-3-8/knowledge/domains/build-platform-verify.md) |
+| **剧本层** `knowledge/playbooks/`（6 篇） | [ui-drawcall-batching.md](.agents/skills/cocos-creator-3-8/knowledge/playbooks/ui-drawcall-batching.md) · [memory-leak-audit.md](.agents/skills/cocos-creator-3-8/knowledge/playbooks/memory-leak-audit.md) · [physics-2d-3d-pitfalls.md](.agents/skills/cocos-creator-3-8/knowledge/playbooks/physics-2d-3d-pitfalls.md) · [minigame-first-screen.md](.agents/skills/cocos-creator-3-8/knowledge/playbooks/minigame-first-screen.md) · [debugging-triage.md](.agents/skills/cocos-creator-3-8/knowledge/playbooks/debugging-triage.md) · [audio-concurrency-truncation.md](.agents/skills/cocos-creator-3-8/knowledge/playbooks/audio-concurrency-truncation.md) |
 
 ### 可运行示例（`examples/`）
 
-- [SplitScreenController.ts](.agents/skills/cocos-creator-3.8/examples/SplitScreenController.ts) — 单屏 ↔ 双人左右半屏切换、动态分辨率策略与输入路由
-- [SceneTransitionManager.ts](.agents/skills/cocos-creator-3.8/examples/SceneTransitionManager.ts) — 常驻根过场、防重入状态机与 Bundle 预加载
-- [TapRound.ts](.agents/skills/cocos-creator-3.8/examples/TapRound.ts) — 最小可玩回合与重开闭环
-- [KeyboardMovement2D.ts](.agents/skills/cocos-creator-3.8/examples/KeyboardMovement2D.ts) — 读取编辑器锚点的 2D 键盘移动
-- [PlatformSmoke.ts](.agents/skills/cocos-creator-3.8/examples/PlatformSmoke.ts) — 平台特性与安全区尺寸冒烟诊断
-- [hit-flash.effect](.agents/skills/cocos-creator-3.8/examples/hit-flash.effect) — 3.8.8 受击闪白着色器模板
+- [SplitScreenController.ts](.agents/skills/cocos-creator-3-8/examples/SplitScreenController.ts) — 单屏 ↔ 双人左右半屏切换、动态分辨率策略与输入路由
+- [SceneTransitionManager.ts](.agents/skills/cocos-creator-3-8/examples/SceneTransitionManager.ts) — 常驻根过场、防重入状态机与 Bundle 预加载
+- [TapRound.ts](.agents/skills/cocos-creator-3-8/examples/TapRound.ts) — 最小可玩回合与重开闭环
+- [KeyboardMovement2D.ts](.agents/skills/cocos-creator-3-8/examples/KeyboardMovement2D.ts) — 读取编辑器锚点的 2D 键盘移动
+- [PlatformSmoke.ts](.agents/skills/cocos-creator-3-8/examples/PlatformSmoke.ts) — 平台特性与安全区尺寸冒烟诊断
+- [hit-flash.effect](.agents/skills/cocos-creator-3-8/examples/hit-flash.effect) — 3.8.8 受击闪白着色器模板
 
 ---
 
@@ -144,13 +144,13 @@ node .agents/skills/cocos-creator-3.8/scripts/run-evals.cjs --mode compare basel
 ├── README.md                        # 本说明文档
 ├── .gitignore                       # 忽略临时报告与 .cocos-skill/，保留 fixture temp/
 ├── LICENSE
-└── .agents/skills/cocos-creator-3.8/
+└── .agents/skills/cocos-creator-3-8/
     ├── SKILL.md                     # 技能入口与三层路由表
     ├── manifest.json                # schemaVersion 2 机器可读清单
     ├── knowledge/
     │   ├── core/                    # 核心规范与架构（4 篇）
-    │   ├── domains/                 # 领域参考（9 篇）
-    │   └── playbooks/               # 高频排障剧本（5 篇）
+    │   ├── domains/                 # 领域参考（10 篇）
+    │   └── playbooks/               # 高频排障剧本（6 篇）
     ├── scripts/
     │   ├── cocos-skill.cjs          # 统一 CLI 门面
     │   ├── *.cjs                    # 洞察/API/校验/验证/评测/资产/场景/经验/同步/预览
@@ -160,7 +160,7 @@ node .agents/skills/cocos-creator-3.8/scripts/run-evals.cjs --mode compare basel
     │   └── lessons.jsonl            # 真实项目踩坑与纠正台账
     └── evals/
         ├── cases.json               # 14 道基准评测用例
-        ├── routing-cases.json       # 12 道中文路由与 API 测试
+        ├── routing-cases.json       # 14 道中文路由与 API 测试
         ├── rubric.md                # 评分与回归门禁
         └── fixtures/                # good-project / bad-project / edge-cases-project
 ```

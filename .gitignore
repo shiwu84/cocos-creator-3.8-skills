@@ -19,8 +19,8 @@ node_modules/
 /temp/
 /.cache/
 .cocos-skill/
-.agents/skills/cocos-creator-3.8/evals/reports/
-!.agents/skills/cocos-creator-3.8/evals/fixtures/*/temp/**
+.agents/skills/cocos-creator-3-8/evals/reports/
+!.agents/skills/cocos-creator-3-8/evals/fixtures/*/temp/**
 
 # Local environment files
 .env
