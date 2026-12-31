@@ -5,7 +5,7 @@
 ```text
 Inspect（工程洞察与按任务路由） → Implement（按 P0/P1/P2 规范实施） → Verify（多阶段门禁验证与修复计划）
             ↑                                                                        ↓
-Sync（跨项目双向同步） ← Eval（14 项自检 + 13 项路由/API + A/B 回归） ← Promote（晋升规则/剧本） ← Capture（记录踩坑）
+Sync（跨项目双向同步） ← Eval（14 项自检 + 14 项路由/API + A/B 回归） ← Promote（晋升规则/剧本） ← Capture（记录踩坑）
 ```
 
 ## 1. 核心能力与统一入口
@@ -14,11 +14,11 @@ Sync（跨项目双向同步） ← Eval（14 项自检 + 13 项路由/API + A/B
 
 | 能力 | 统一入口 / 底层脚本 | 解决什么问题 |
 | --- | --- | --- |
-| **Manifest 索引** | [`../../manifest.json`](../../manifest.json) | 声明 `schemaVersion: 2`、P0/P1/P2 优先级定义、4 条冲突裁决顺序、19 篇分层知识文档与触发词、脚本及评测资产 |
+| **Manifest 索引** | [`../../manifest.json`](../../manifest.json) | 声明 `schemaVersion: 2`、P0/P1/P2 优先级定义、4 条冲突裁决顺序、20 篇分层知识文档与触发词、脚本及评测资产 |
 | **Project Inspector** | `cocos-skill.cjs inspect --for "<任务>"`（[`../../scripts/inspect-project.cjs`](../../scripts/inspect-project.cjs)） | 一次读懂工程版本、目标设计分辨率（默认 `1700×720`）、Bundle 分包、分屏相机、预制体、脚本、近期 `open` 经验，并按任务意图推荐 Top 知识文档 |
 | **Validation** | `cocos-skill.cjs validate`（[`../../scripts/validate-project.cjs`](../../scripts/validate-project.cjs)） | 自动捕获 `V00–V09` 问题（含 P0 越权豁免阻断、废弃 API、裸 `@property`、英文命名、WYSIWYG、黑边、Bundle/监听、`.meta`、热路径反模式） |
 | **Verify Pipeline** | `cocos-skill.cjs verify`（[`../../scripts/verify-pipeline.cjs`](../../scripts/verify-pipeline.cjs)） | 串联资产完整性、静态规范、TypeScript 类型检查与修复计划输出验证回执（默认写入 `.cocos-skill/`） |
-| **Evals** | `cocos-skill.cjs eval`（[`../../scripts/run-evals.cjs`](../../scripts/run-evals.cjs) + [`../../evals/cases.json`](../../evals/cases.json) + [`../../evals/routing-cases.json`](../../evals/routing-cases.json) + [`../../evals/rubric.md`](../../evals/rubric.md)） | 执行 14 项套件自检、13 项路由与 API 准确度测试、P0 门禁评分及 A/B 回归对比 |
+| **Evals** | `cocos-skill.cjs eval`（[`../../scripts/run-evals.cjs`](../../scripts/run-evals.cjs) + [`../../evals/cases.json`](../../evals/cases.json) + [`../../evals/routing-cases.json`](../../evals/routing-cases.json) + [`../../evals/rubric.md`](../../evals/rubric.md)） | 执行 14 项套件自检、14 项路由与 API 准确度测试、P0 门禁评分及 A/B 回归对比 |
 
 ## 2. 经验三级晋升阶梯（防膨胀机制）
 
